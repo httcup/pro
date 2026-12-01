@@ -1,0 +1,86 @@
+{
+  "generated": "2026-12-01 17:23",
+  "count": 3,
+  "categories": [
+    {
+      "name": "技术",
+      "count": 2
+    },
+    {
+      "name": "随笔",
+      "count": 1
+    }
+  ],
+  "tags": [
+    {
+      "name": "GitHub Pages",
+      "count": 1
+    },
+    {
+      "name": "Markdown",
+      "count": 1
+    },
+    {
+      "name": "使用说明",
+      "count": 1
+    },
+    {
+      "name": "写作",
+      "count": 1
+    },
+    {
+      "name": "前端",
+      "count": 1
+    },
+    {
+      "name": "开始",
+      "count": 1
+    },
+    {
+      "name": "静态站点",
+      "count": 1
+    }
+  ],
+  "posts": [
+    {
+      "slug": "hello",
+      "file": "hello.md",
+      "title": "先把第一篇文章写上",
+      "date": "2026-12-01",
+      "category": "随笔",
+      "tags": [
+        "写作",
+        "开始"
+      ],
+      "summary": "搭这个博客花的时间，可能比写第一篇还长。所以先把字钉在墙上，剩下的慢慢来。",
+      "minutes": 1
+    },
+    {
+      "slug": "static-blog",
+      "file": "static-blog.md",
+      "title": "一个不用构建的静态博客是怎么跑起来的",
+      "date": "2026-11-26",
+      "category": "技术",
+      "tags": [
+        "前端",
+        "GitHub Pages",
+        "静态站点"
+      ],
+      "summary": "没有 npm install，没有 build，改完 md 推上去就是内容。说一下这套东西的分工。",
+      "minutes": 1
+    },
+    {
+      "slug": "markdown-guide",
+      "file": "markdown-guide.md",
+      "title": "写文章的格式说明",
+      "date": "2026-11-18",
+      "category": "技术",
+      "tags": [
+        "Markdown",
+        "使用说明"
+      ],
+      "summary": "front matter 有哪些字段、目录怎么放、图片怎么写，都在这篇里。忘了就回来翻。",
+      "minutes": 1
+    }
+  ]
+}

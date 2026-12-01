@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小胡小胡</title>
+<meta name="description" content="小胡小胡的个人博客，记录工具、代码与日常。">
+<meta name="theme-color" content="#f3f1ec">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem("blog-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+</head>
+<body data-page="index">
+  <div class="page">
+    <main class="main">
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">最新文章</h2>
+          <span class="count" id="post-count"></span>
+        </div>
+        <div class="active-filter" id="filter-bar" hidden></div>
+        <ul class="post-list" id="post-list">
+          <li class="state">正在加载文章…</li>
+        </ul>
+      </section>
+    </main>
+    <aside class="side" id="side"></aside>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
