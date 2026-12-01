@@ -1,6 +1,6 @@
 # 小胡小胡 · 个人博客
 
-线上地址：<https://httcup.github.io/blog/>
+线上地址：<https://httcup.github.io/pro/>
 
 一个不依赖构建工具的静态博客：左边是文章，右边是个人资料，分类和标签在侧栏。
 
