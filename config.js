@@ -16,7 +16,7 @@ window.SITE = {
   bio: "小胡的读书笔记。",
 
   // 可选：更长的自我介绍，显示在签名下方
-  description: "随便能留下来的东西。",
+  description: "随便写点能留下来的东西。",
 
   // light | dark | auto
   theme: "light",
