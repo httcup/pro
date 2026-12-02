@@ -21,6 +21,7 @@ date: 2026-12-01
 category: 随笔
 tags: [写作, 生活]
 summary: 列表里显示的一句话摘要
+draft:TURE
 ---
 
 正文从这里开始。
