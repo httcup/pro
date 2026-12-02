@@ -1,14 +1,10 @@
 {
-  "generated": "2026-12-02 06:03",
-  "count": 10,
+  "generated": "2026-12-02 06:04",
+  "count": 9,
   "categories": [
     {
       "name": "读书笔记",
       "count": 9
-    },
-    {
-      "name": "我的随意收藏内容",
-      "count": 1
     }
   ],
   "tags": [
@@ -67,16 +63,6 @@
       "tags": [],
       "summary": "全书的核心内容是“怯懦如何被制造，又如何在人的生活中留下痕迹”。《我胆小如鼠》写主人公杨高从小被父母用“掉河里会淹死、爬树会摔死”的恐吓教育养大，被周围人评价为“老实巴交”“听话勤…",
       "minutes": 14
-    },
-    {
-      "slug": "2026-11-20-github收藏项目",
-      "file": "2026-11-20-github收藏项目.md",
-      "title": "GitHub收藏项目",
-      "date": "2026-11-20",
-      "category": "我的随意收藏内容",
-      "tags": [],
-      "summary": "AI 制作视频教程https://x.com/eianlu/status/2118317430665613741?a=KZdZxez8ZOByjYLQNp4&s=46",
-      "minutes": 1
     },
     {
       "slug": "2026-11-19-赫索格",
