@@ -446,6 +446,7 @@
           var html = window.marked ? window.marked.parse(body, { gfm: true, breaks: false }) : "<pre>" + esc(body) + "</pre>";
           content.innerHTML = html;
           fixContent(content);
+          renderTOC(content);
         }
 
         renderPostNav(slug);
@@ -457,7 +458,74 @@
         if (content) {
           content.innerHTML = '<p>没有找到这篇文章，可能已经被移动或删除。</p><p><a href="index.html">回到文章列表</a></p>';
         }
+        renderTOC(null);
       });
+  }
+
+  /* ---------------------------------------------------------
+   * 文章大纲：扫正文里的 h2 / h3，生成右侧目录，滚动时高亮
+   * ------------------------------------------------------- */
+  var tocBound = false;
+  var tocHeads = [];
+
+  function renderTOC(container) {
+    var box = $("#side-toc");
+    if (!box) return;
+
+    var heads = container ? $$("h1, h2, h3", container) : [];
+    tocHeads = heads;
+    box.innerHTML = "";
+    // 只有一两个标题就不占一栏
+    if (heads.length < 2) { box.hidden = true; return; }
+    box.hidden = false;
+
+    var items = heads.map(function (h, i) {
+      h.id = "sec-" + i;
+      var lvl = parseInt(h.tagName.slice(1), 10) || 2;
+      return '<li class="toc-l' + lvl + '">' +
+        '<a href="#sec-' + i + '">' + esc((h.textContent || "").trim()) + "</a></li>";
+    }).join("");
+
+    box.innerHTML =
+      '<section class="card side-card toc-card">' +
+        '<h2 class="side-title">文章大纲</h2>' +
+        '<ul class="toc-list">' + items + "</ul>" +
+      "</section>";
+
+    $$(".toc-list a", box).forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        var t = document.getElementById(a.getAttribute("href").slice(1));
+        if (!t) return;
+        e.preventDefault();
+        window.scrollTo({
+          top: t.getBoundingClientRect().top + window.pageYOffset - 18,
+          behavior: "smooth"
+        });
+        history.replaceState(null, "", "#" + t.id);
+      });
+    });
+
+    if (!tocBound) {
+      tocBound = true;
+      // 这个页面的滚动不一定发生在 window 上（scroll 事件收不到），
+      // 用低频轮询校正高亮：每 120ms 一次，57 个标题的开销可以忽略。
+      setInterval(function () { if (!document.hidden) syncTOC(); }, 120);
+    }
+
+    syncTOC();
+  }
+
+  function syncTOC() {
+    var box = $("#side-toc");
+    if (!box || box.hidden || !tocHeads.length) return;
+    var links = $$(".toc-list a", box);
+    if (!links.length) return;
+
+    var idx = 0;
+    for (var i = 0; i < tocHeads.length; i++) {
+      if (tocHeads[i].getBoundingClientRect().top <= 96) idx = i;
+    }
+    links.forEach(function (a, i) { a.classList.toggle("is-active", i === idx); });
   }
 
   function renderPostNav(slug) {
