@@ -4,6 +4,7 @@ date: 2026-11-18
 category: 技术
 tags: [Markdown, 使用说明]
 summary: front matter 有哪些字段、目录怎么放、图片怎么写，都在这篇里。忘了就回来翻。
+draft:ture
 ---
 
 ## 一个文件就是一篇文章
@@ -21,7 +22,6 @@ date: 2026-12-01
 category: 随笔
 tags: [写作, 生活]
 summary: 列表里显示的一句话摘要
-draft:ture
 ---
 
 正文从这里开始。
