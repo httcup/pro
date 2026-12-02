@@ -27,8 +27,8 @@ window.SITE = {
    * 普通链接写 url；公众号这类写 type: "qr" 并指向二维码图片，点击弹出二维码
    */
   social: [
-    { name: "X (Twitter)", icon: "x", url: "https://x.com/" },
-    { name: "邮箱", icon: "mail", url: "mailto:htt@163.com" },
+    { name: "X (Twitter)@xhxhvip", icon: "x", url: "https://x.com/xhxhvip" },
+    { name: "邮箱:htt@163.com", icon: "mail", url: "mailto:htt@163.com" },
     {
       name: "微信公众号 · 小胡小胡",
       icon: "wechat",
