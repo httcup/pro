@@ -46,5 +46,5 @@ window.SITE = {
   ],
 
   // 页脚
-  footer: "© 2026 小胡小胡 · 内容用 Markdown 写成"
+  footer: "© 2026 小胡小胡"
 };
