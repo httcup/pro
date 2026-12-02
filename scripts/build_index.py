@@ -115,6 +115,26 @@ def file_date(path):
     return datetime.fromtimestamp(os.path.getmtime(path)).strftime("%Y-%m-%d")
 
 
+# ---------------------------------------------------------------- 草稿判断
+FALSE_VALUES = {"false", "no", "0", "off", "n", "否", "不是"}
+
+
+def is_draft(value, filename=""):
+    """draft 字段存在且不是明确否定的值，就按草稿处理。
+
+    这样即使把 true 写成 ture 之类的笔误，也只会「不显示」，而不是把草稿
+    误发到线上；同时在日志里提醒一下。
+    """
+    if value is None:
+        return False
+    text = as_text(value).strip().lower()
+    if not text or text in FALSE_VALUES:
+        return False
+    if text not in ("true", "yes", "1", "on"):
+        print("提示：%s 的 draft 值「%s」无法识别，已按草稿处理（不显示）" % (filename, text))
+    return True
+
+
 # ---------------------------------------------------------------- 摘要
 def plain_text(md):
     text = re.sub(r"```[\s\S]*?```", " ", md)
@@ -154,7 +174,7 @@ def build_post(path):
 
     meta, body = split_front_matter(raw)
 
-    if str(as_text(meta.get("draft"))).lower() in ("true", "yes", "1"):
+    if is_draft(meta.get("draft"), name):
         return None
 
     heading = re.search(r"^#\s+(.+)$", body, re.MULTILINE)

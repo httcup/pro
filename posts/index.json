@@ -1,25 +1,13 @@
 {
-  "generated": "2026-12-02 00:18",
-  "count": 2,
+  "generated": "2026-12-02 08:22",
+  "count": 1,
   "categories": [
-    {
-      "name": "技术",
-      "count": 1
-    },
     {
       "name": "读书笔记",
       "count": 1
     }
   ],
   "tags": [
-    {
-      "name": "Markdown",
-      "count": 1
-    },
-    {
-      "name": "使用说明",
-      "count": 1
-    },
     {
       "name": "读书笔记",
       "count": 1
@@ -37,19 +25,6 @@
       ],
       "summary": "全书依次讨论乡土本色、文字下乡、差序格局、家族、男女有别、礼治秩序、无讼、权力类型、血缘与地缘、社会变迁等一系列议题。费孝通指出，传统乡土社会是安土重迁的熟人社会，人们依靠熟悉形成的礼俗、经验…",
       "minutes": 9
-    },
-    {
-      "slug": "markdown-guide",
-      "file": "markdown-guide.md",
-      "title": "写文章的格式说明",
-      "date": "2026-11-18",
-      "category": "技术",
-      "tags": [
-        "Markdown",
-        "使用说明"
-      ],
-      "summary": "front matter 有哪些字段、目录怎么放、图片怎么写，都在这篇里。忘了就回来翻。",
-      "minutes": 1
     }
   ]
 }

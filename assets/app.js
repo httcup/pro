@@ -153,9 +153,10 @@
 
   function categoryCard(data) {
     var cur = readFilter();
+    var page = document.body.getAttribute("data-page");
     var cats = (data && data.categories) || [];
     var total = data ? data.count : 0;
-    var allActive = !cur.cat && !cur.tag ? "is-active" : "";
+    var allActive = !cur.cat && !cur.tag && page !== "archive" ? "is-active" : "";
     var rows = '<li><a href="index.html" class="' + allActive + '">' +
       ICONS.grid + "<span>全部</span><span class=\"num\">" + total + "</span></a></li>";
     rows += cats.map(function (c) {
@@ -163,6 +164,12 @@
       return '<li><a href="index.html#cat=' + encodeURIComponent(c.name) + '" class="' + active.trim() + '">' +
         ICONS.folder + "<span>" + esc(c.name) + '</span><span class="num">' + c.count + "</span></a></li>";
     }).join("");
+
+    var archiveActive = document.body.getAttribute("data-page") === "archive" ? "is-active" : "";
+    rows += '<li class="row-sep"></li>' +
+      '<li><a href="archive.html" class="' + archiveActive + '">' + ICONS.archive +
+      "<span>个人归档</span><span class=\"chev\">" + ICONS.arrowRight + "</span></a></li>";
+
     return '<section class="card side-card"><h2 class="side-title">文章分类</h2><ul class="list-plain">' + rows + "</ul></section>";
   }
 

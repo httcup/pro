@@ -224,6 +224,21 @@ button { font: inherit; }
   font-variant-numeric: tabular-nums;
 }
 
+.list-plain .row-sep {
+  height: 1px;
+  margin: 6px 9px;
+  background: var(--line);
+}
+
+.list-plain .chev {
+  margin-left: auto;
+  display: flex;
+  color: var(--faint);
+  transition: transform .16s ease, color .16s ease;
+}
+
+.list-plain a:hover .chev { color: var(--muted); transform: translateX(2px); }
+
 .list-plain a.is-active {
   color: var(--ink);
   font-weight: 600;
