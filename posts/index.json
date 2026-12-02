@@ -1,10 +1,10 @@
 {
-  "generated": "2026-12-01 09:36",
-  "count": 4,
+  "generated": "2026-12-02 00:11",
+  "count": 3,
   "categories": [
     {
       "name": "技术",
-      "count": 2
+      "count": 1
     },
     {
       "name": "未分类",
@@ -16,10 +16,6 @@
     }
   ],
   "tags": [
-    {
-      "name": "GitHub Pages",
-      "count": 1
-    },
     {
       "name": "Markdown",
       "count": 1
@@ -33,15 +29,7 @@
       "count": 1
     },
     {
-      "name": "前端",
-      "count": 1
-    },
-    {
       "name": "开始",
-      "count": 1
-    },
-    {
-      "name": "静态站点",
       "count": 1
     }
   ],
@@ -68,20 +56,6 @@
       "tags": [],
       "summary": "全书依次讨论乡土本色、文字下乡、差序格局、家族、男女有别、礼治秩序、无讼、权力类型、血缘与地缘、社会变迁等一系列议题。费孝通指出，传统乡土社会是安土重迁的熟人社会，人们依靠熟悉形成的礼俗、经验…",
       "minutes": 9
-    },
-    {
-      "slug": "static-blog",
-      "file": "static-blog.md",
-      "title": "一个不用构建的静态博客是怎么跑起来的",
-      "date": "2026-11-26",
-      "category": "技术",
-      "tags": [
-        "前端",
-        "GitHub Pages",
-        "静态站点"
-      ],
-      "summary": "没有 npm install，没有 build，改完 md 推上去就是内容。说一下这套东西的分工。",
-      "minutes": 1
     },
     {
       "slug": "markdown-guide",
