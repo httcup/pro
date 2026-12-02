@@ -29,7 +29,8 @@ python3 -m http.server 8000
 │   ├── marked.min.js          # Markdown 解析库（本地，无 CDN 依赖）
 │   ├── avatar.jpg             # 头像
 │   ├── wx-qr.png              # 公众号二维码（点社交链接弹出）
-│   └── favicon.svg
+│   ├── favicon.png            # 站点图标（狗头头像，64px）
+│   └── favicon.svg            # 旧版图标，可删
 ├── posts/
 │   ├── index.json             # 文章索引（自动生成，别手改）
 │   └── *.md                   # 你的文章
