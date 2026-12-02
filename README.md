@@ -21,7 +21,7 @@ python3 -m http.server 8000
 .
 ├── index.html                 # 首页：文章列表 + 侧栏
 ├── post.html                  # 文章详情（?p=文件名）
-├── archive.html               # 个人归档（按年份）
+├── archive.html               # 个人归档（按年份，侧栏不放入口，直接访问 /archive.html）
 ├── config.js                  # ← 名字、头像、社交链接、导航都在这改
 ├── assets/
 │   ├── style.css              # 全部样式（含深色模式）
@@ -102,11 +102,6 @@ window.SITE = {
     { name: "小胡的书签收藏", icon: "bookmark", url: "https://xhxh.vip/" },
     { name: "小胡的工具箱", icon: "toolbox", url: "https://139t.cn" },
     { name: "随手记", icon: "pen", url: "https://5xh.cn" }
-  ],
-
-  nav: [
-    { name: "全部文章", url: "index.html" },
-    { name: "个人归档", url: "archive.html" }
   ]
 };
 ```

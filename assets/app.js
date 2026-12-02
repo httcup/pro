@@ -14,7 +14,6 @@
       description: "",
       theme: "light",
       social: [],
-      nav: [],
       footer: ""
     },
     window.SITE || {}
@@ -179,16 +178,6 @@
     return '<section class="card side-card"><h2 class="side-title">标签</h2><div class="tag-cloud">' + chips + "</div></section>";
   }
 
-  function navCard() {
-    var page = document.body.getAttribute("data-page");
-    var items = (SITE.nav || []).map(function (n) {
-      var active = (page === "index" && /index\.html/.test(n.url)) || (page === "archive" && /archive/.test(n.url));
-      var icon = /archive/.test(n.url) ? ICONS.archive : ICONS.grid;
-      return '<li><a href="' + esc(n.url) + '" class="' + (active ? "is-active" : "") + '">' + icon + "<span>" + esc(n.name) + "</span></a></li>";
-    }).join("");
-    return '<section class="card side-card"><h2 class="side-title">导航</h2><ul class="list-plain">' + items + "</ul></section>";
-  }
-
   function renderSidebar(data) {
     var side = $("#side");
     if (!side) return;
@@ -208,8 +197,7 @@
       socialCard() +
       sitesCard() +
       categoryCard(data) +
-      tagCard(data) +
-      navCard();
+      tagCard(data);
 
     var img = $(".avatar", side);
     if (img) {

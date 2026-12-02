@@ -45,12 +45,6 @@ window.SITE = {
     { name: "随手记", icon: "pen", url: "https://5xh.cn" }
   ],
 
-  // 侧栏导航
-  nav: [
-    { name: "全部文章", url: "index.html" },
-    { name: "个人归档", url: "archive.html" }
-  ],
-
   // 页脚
   footer: "© 2026 小胡小胡 · 内容用 Markdown 写成"
 };
