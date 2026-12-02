@@ -187,11 +187,17 @@
 
   function renderSidebar(data) {
     var side = $("#side");
-    if (!side) return;
+    var left = $("#side-left");
+    if (!side && !left) return;
     var initial = (SITE.name || SITE.title || "?").slice(0, 1);
     var avatar = SITE.avatar
       ? '<img class="avatar" src="' + esc(SITE.avatar) + '" alt="' + esc(SITE.name) + '">'
       : '<div class="avatar-fallback">' + esc(initial) + "</div>";
+
+    // 左栏：分类 + 标签；右栏：资料 + 社交 + 站点（文章页没有右栏）
+    if (left) left.innerHTML = categoryCard(data) + tagCard(data);
+
+    if (!side) return;
 
     side.innerHTML =
       '<section class="card profile">' + avatar +
@@ -202,9 +208,7 @@
         "</div>" +
       "</section>" +
       socialCard() +
-      sitesCard() +
-      categoryCard(data) +
-      tagCard(data);
+      sitesCard();
 
     var img = $(".avatar", side);
     if (img) {
@@ -219,7 +223,7 @@
 
   function syncSidebar() {
     var cur = readFilter();
-    $$(".side .list-plain a").forEach(function (a) {
+    $$(".rail .list-plain a").forEach(function (a) {
       var href = a.getAttribute("href") || "";
       var isAll = /index\.html$/.test(href);
       if (isAll) { a.classList.toggle("is-active", !cur.cat && !cur.tag); }
@@ -227,7 +231,7 @@
         a.classList.toggle("is-active", decodeURIComponent(href.split("#cat=")[1]) === cur.cat);
       }
     });
-    $$(".side .tag-chip").forEach(function (a) {
+    $$(".rail .tag-chip").forEach(function (a) {
       var href = a.getAttribute("href") || "";
       a.classList.toggle("is-active", decodeURIComponent((href.split("#tag=")[1] || "")) === cur.tag);
     });

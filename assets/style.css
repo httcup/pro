@@ -68,18 +68,24 @@ button { font: inherit; }
  * 布局：左内容 + 右资料栏
  * =========================================================== */
 .page {
-  max-width: 1120px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 44px 24px 20px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 302px;
-  gap: 22px;
+  grid-template-columns: 196px minmax(0, 1fr) 300px;
+  gap: 20px;
   align-items: start;
+}
+
+/* 文章页：没有右栏，正文独占中间 */
+.page-post {
+  max-width: 1020px;
+  grid-template-columns: 196px minmax(0, 1fr);
 }
 
 .main { min-width: 0; }
 
-.side {
+.rail {
   position: sticky;
   top: 30px;
   display: flex;
@@ -786,8 +792,9 @@ body.modal-open { overflow: hidden; }
 /* ===========================================================
  * 响应式
  * =========================================================== */
-@media (max-width: 960px) {
-  .page {
+@media (max-width: 1080px) {
+  .page,
+  .page-post {
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -796,12 +803,18 @@ body.modal-open { overflow: hidden; }
     gap: 14px;
   }
 
-  /* 手机上：资料卡在最上，文章列表紧跟，其余卡片排到后面 */
-  .side { display: contents; }
+  /* 手机/平板：资料 → 分类标签 → 文章列表 → 社交与站点 */
+  .side-right { display: contents; }
   .profile { order: 1; }
-  .main { order: 2; }
-  .side-card { order: 3; }
-  .foot { order: 4; }
+  .side-left { order: 2; position: static; flex-direction: row; gap: 12px; }
+  .side-left .side-card { flex: 1; min-width: 0; }
+  .main { order: 3; }
+  .side-right .side-card { order: 4; }
+  .foot { order: 5; }
+
+  /* 文章页没有资料栏，正文优先 */
+  .page-post .side-left { order: 2; }
+  .page-post .main { order: 1; }
 
   .profile { display: flex; align-items: center; gap: 16px; text-align: left; padding: 18px 20px; }
   .avatar, .avatar-fallback { margin: 0; width: 60px; height: 60px; border-radius: 18px; flex: none; }
@@ -817,7 +830,8 @@ body.modal-open { overflow: hidden; }
   .fab { right: 16px; bottom: 18px; }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 560px) {
+  .side-left { flex-direction: column; }
   .post-summary { -webkit-line-clamp: 3; }
   .post-nav { grid-template-columns: 1fr; }
   .post-nav .next { grid-column: 1; text-align: left; }
