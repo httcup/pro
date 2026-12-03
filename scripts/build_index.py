@@ -13,6 +13,7 @@
     category  front matter 的 category，缺省「未分类」
     tags      front matter 的 tags
     summary   front matter 的 summary/description > 正文首段截断
+    search    正文纯文本（供前端全文搜索，去掉 Markdown 语法）
     minutes   预估阅读时长
 """
 
@@ -30,6 +31,8 @@ OUT_FILE = os.path.join(POSTS_DIR, "index.json")
 CJK_RE = re.compile(r"[\u4e00-\u9fa5]")
 LATIN_RE = re.compile(r"[A-Za-z0-9'\-]+")
 SUMMARY_LIMIT = 96
+# 单篇正文进索引的上限：够全文搜索，又不让 index.json 无限膨胀
+SEARCH_LIMIT = 60000
 
 
 # ---------------------------------------------------------------- front matter
@@ -198,6 +201,8 @@ def build_post(path):
         "category": category,
         "tags": tags,
         "summary": summary,
+        # 正文纯文本：标题/摘要/分类/标签之外，让正文里的任意一句话也能被搜到
+        "search": plain_text(body)[:SEARCH_LIMIT],
         "minutes": reading_minutes(body),
     }
 

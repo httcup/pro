@@ -184,7 +184,7 @@
             'title="搜索文章" aria-label="搜索文章">' + ICONS.search + "</button>" +
         "</div>" +
         '<div class="search-box' + (cur.q ? " is-open" : "") + '" id="search-box"' + (cur.q ? "" : " hidden") + ">" +
-          '<input id="search-input" type="search" placeholder="搜标题、摘要、标签…" value="' + esc(cur.q) + '" ' +
+          '<input id="search-input" type="search" placeholder="搜标题、正文、标签…" value="' + esc(cur.q) + '" ' +
             'autocomplete="off" aria-label="搜索文章">' +
           '<button type="button" class="search-clear" id="search-clear" title="清空搜索">' + ICONS.close + "</button>" +
         "</div>";
@@ -325,8 +325,13 @@
       if (cur.cat && p.category !== cur.cat) return false;
       if (cur.tag && (p.tags || []).indexOf(cur.tag) === -1) return false;
       if (cur.q) {
-        var hay = [p.title, p.summary, p.category, (p.tags || []).join(" ")].join(" ").toLowerCase();
-        if (hay.indexOf(cur.q.toLowerCase()) === -1) return false;
+        // 标题 / 摘要 / 分类 / 标签 + 正文纯文本，一起参与全文搜索
+        var hay = [p.title, p.summary, p.category, (p.tags || []).join(" "), p.search].join(" ").toLowerCase();
+        // 空格分隔多个关键词，全部命中才算（顺序不限）
+        var words = cur.q.toLowerCase().split(/\s+/).filter(Boolean);
+        for (var i = 0; i < words.length; i++) {
+          if (hay.indexOf(words[i]) === -1) return false;
+        }
       }
       return true;
     });
