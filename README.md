@@ -27,6 +27,8 @@ python3 -m http.server 8000
 │   ├── style.css              # 全部样式（含深色模式）
 │   ├── app.js                 # 列表渲染 / 筛选 / Markdown 渲染
 │   ├── marked.min.js          # Markdown 解析库（本地，无 CDN 依赖）
+│   ├── qrcode.js              # 分享二维码生成（本地）
+│   ├── html2canvas.min.js     # 分享「保存长图」（本地）
 │   ├── avatar.jpg             # 头像
 │   ├── wx-qr.png              # 公众号二维码（点社交链接弹出）
 │   ├── favicon.png            # 站点图标（狗头头像，64px）

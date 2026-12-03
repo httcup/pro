@@ -58,6 +58,12 @@
       '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     search:
       '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.5 15.5L20 20"/></svg>',
+    share:
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/></svg>',
+    copy:
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+    image:
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="9.5" r="1.6"/><path d="M4 17l5-5 3.5 3.5 3-3 4.5 4.5"/></svg>',
     grid:
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
     folder:
@@ -576,7 +582,9 @@
             (date ? '<time datetime="' + esc(date) + '">' + fmtDate(date) + "</time>" : "") +
             (category ? '<span class="cat-pill">' + esc(category) + "</span>" : "") +
             tags.map(function (t) { return '<span class="tag">#' + esc(t) + "</span>"; }).join("") +
-            "<span>约 " + readingTime(body) + " 分钟</span>";
+            "<span>约 " + readingTime(body) + " 分钟</span>" +
+            '<button type="button" class="share-btn" id="share-btn" title="分享这篇文章">' +
+              ICONS.share + "<span>分享</span></button>";
         }
 
         if (content) {
@@ -778,6 +786,135 @@
     });
   }
 
+  // 文章分享：二维码 / 复制链接 / 保存长图
+  function initShare() {
+    var mask = null;
+    var busy = false;
+
+    function ensurePanel() {
+      if (mask) return;
+      mask = document.createElement("div");
+      mask.className = "share-mask";
+      mask.id = "share-mask";
+      mask.hidden = true;
+      mask.innerHTML =
+        '<div class="share-card" role="dialog" aria-label="分享文章">' +
+          '<div class="share-head"><h3>分享文章</h3>' +
+            '<button type="button" class="share-x" data-share-close aria-label="关闭">' + ICONS.close + "</button></div>" +
+          '<div class="share-qr"><img id="share-qr-img" alt="文章二维码"></div>' +
+          '<p class="share-url" id="share-url"></p>' +
+          '<div class="share-actions">' +
+            '<button type="button" id="share-copy">' + ICONS.copy + "<span>复制链接</span></button>" +
+            '<button type="button" id="share-save">' + ICONS.image + "<span>保存长图</span></button>" +
+          "</div>" +
+          '<div class="share-msg" id="share-msg"></div>' +
+        "</div>";
+      document.body.appendChild(mask);
+      mask.addEventListener("click", function (e) {
+        if (e.target === mask || (e.target.closest && e.target.closest("[data-share-close]"))) close();
+      });
+      $("#share-copy").addEventListener("click", copyLink);
+      $("#share-save").addEventListener("click", saveLongImage);
+    }
+
+    function close() { if (mask) mask.hidden = true; }
+    function say(text) { var m = $("#share-msg"); if (m) m.textContent = text; }
+
+    function open() {
+      ensurePanel();
+      var url = location.href.split("#")[0];
+      $("#share-url").textContent = url;
+      var img = $("#share-qr-img");
+      try {
+        if (window.qrcode) {
+          var qr = window.qrcode(0, "M");
+          qr.addData(url);
+          qr.make();
+          img.src = qr.createDataURL(4, 3);
+        } else {
+          img.removeAttribute("src");
+          say("二维码组件没加载成功，但复制链接和长图可以正常用。");
+        }
+      } catch (e) {
+        img.removeAttribute("src");
+      }
+      mask.hidden = false;
+    }
+
+    function copyLink() {
+      var text = $("#share-url").textContent;
+      var done = function () { say("链接已复制"); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else fallback();
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.cssText = "position:fixed;left:-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); done(); } catch (e) { say("复制失败，请手动选中上面的链接"); }
+        ta.remove();
+      }
+    }
+
+    function saveLongImage() {
+      if (busy) return;
+      if (!window.html2canvas) { say("长图组件没加载成功"); return; }
+      busy = true;
+      var btn = $("#share-save");
+      btn.disabled = true;
+      btn.lastChild.textContent = "生成中…";
+      say("正在生成长图，文章较长时请稍等…");
+      var target = $(".article") || $("#content") || document.body;
+      window.html2canvas(target, {
+        backgroundColor: getComputedStyle(document.body).backgroundColor || "#ffffff",
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        // 长图里不要带上分享按钮这类界面元素
+        ignoreElements: function (el) {
+          return el.id === "share-btn" || (el.classList && el.classList.contains("fab"));
+        },
+        scrollX: 0,
+        scrollY: -window.scrollY,
+        windowWidth: document.documentElement.clientWidth
+      }).then(function (canvas) {
+        var name = (document.title || "文章").replace(/[\\/:*?"<>|]/g, "_") + ".png";
+        if (canvas.toBlob) {
+          canvas.toBlob(function (blob) {
+            if (!blob) { say("生成失败，请重试"); return; }
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = name;
+            a.click();
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+            say("长图已保存为 " + name);
+          }, "image/png");
+        } else {
+          var a = document.createElement("a");
+          a.href = canvas.toDataURL("image/png");
+          a.download = name;
+          a.click();
+          say("长图已保存");
+        }
+      }).catch(function (e) {
+        say("生成失败：" + ((e && e.message) || e));
+      }).then(function () {
+        busy = false;
+        btn.disabled = false;
+        btn.lastChild.textContent = "保存长图";
+      });
+    }
+
+    document.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest("#share-btn")) open();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && mask && !mask.hidden) close();
+    });
+  }
+
   // 「我的站点」默认收起，点标题展开；状态记在本机，下次打开保持一致
   function initCollapse() {
     document.addEventListener("click", function (e) {
@@ -857,6 +994,7 @@
     initTheme();
     initChrome();
     initCollapse();
+    initShare();
 
     var page = document.body.getAttribute("data-page");
     if (page === "index") initIndex();
