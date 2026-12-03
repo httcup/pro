@@ -93,6 +93,21 @@ button { font: inherit; }
   gap: 14px;
 }
 
+/* 右栏内容比视口高时自己滚，不用等左边文章滚到底 */
+@media (min-width: 1081px) {
+  .side-right {
+    max-height: calc(100vh - 60px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .side-right::-webkit-scrollbar { width: 5px; }
+  .side-right::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 5px;
+  }
+}
+
 .card {
   background: var(--card);
   border: 1px solid var(--line);
