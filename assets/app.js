@@ -210,7 +210,7 @@
 
     // 搜索只在文章列表页出现；点标题右侧的放大镜展开输入框
     var search = "";
-    if (page === "index") {
+    if (page === "index" || page === "archive") {
       search =
         '<div class="side-head">' +
           '<h2 class="side-title">文章分类</h2>' +
@@ -327,7 +327,8 @@
     if (q) p.set("q", q);
     var s = p.toString();
     history.replaceState(null, "", location.pathname + location.search + (s ? "#" + s : ""));
-    renderList();
+    if (document.body.getAttribute("data-page") === "archive") renderArchive();
+    else renderList();
     syncSidebar();
   }
 
@@ -439,7 +440,6 @@
     var list = $("#post-list");
     if (list) list.innerHTML = '<li class="state">正在加载文章…</li>';
     if (SITE.title) document.title = SITE.title;
-    initSearch();
 
     loadIndex()
       .then(function (data) {
@@ -696,6 +696,58 @@
   /* ---------------------------------------------------------
    * 归档页
    * ------------------------------------------------------- */
+  function renderArchive() {
+    var box = $("#archive");
+    if (!box || !DATA) return;
+    var cur = readFilter();
+    var words = cur.q ? cur.q.toLowerCase().split(/\s+/).filter(Boolean) : [];
+    var posts = DATA.posts.filter(function (p) {
+      if (!words.length) return true;
+      var hay = [p.title, p.summary, p.category, (p.tags || []).join(" "), p.search].join(" ").toLowerCase();
+      for (var i = 0; i < words.length; i++) {
+        if (hay.indexOf(words[i]) === -1) return false;
+      }
+      return true;
+    });
+
+    var groups = {};
+    posts.forEach(function (p) {
+      var y = (p.date || "").slice(0, 4) || "未知年份";
+      (groups[y] = groups[y] || []).push(p);
+    });
+
+    var years = Object.keys(groups).sort(function (a, b) { return b.localeCompare(a); });
+    box.innerHTML = years.length
+      ? years.map(function (y) {
+          var rows = groups[y].map(function (p) {
+            return '<a class="archive-row" href="post.html?p=' + encodeSlug(p.slug) + '">' +
+              "<time>" + esc((p.date || "").slice(5)) + "</time>" +
+              '<span class="t">' + esc(p.title) + "</span>" +
+              (p.category ? '<span class="c">' + esc(p.category) + "</span>" : "") +
+              "</a>";
+          }).join("");
+          return '<div class="year-group"><h3 class="year">' + esc(y) + "</h3>" + rows + "</div>";
+        }).join("")
+      : '<div class="state">没有找到匹配的文章。<br>换个关键词试试。</div>';
+
+    var c = $("#post-count");
+    if (c) c.textContent = posts.length === DATA.count ? DATA.count + " 篇" : posts.length + " / " + DATA.count + " 篇";
+
+    var bar = $("#filter-bar");
+    if (bar) {
+      if (cur.q) {
+        bar.hidden = false;
+        bar.innerHTML = '<span class="lbl">筛选</span><b>搜索 · ' + esc(cur.q) + "</b>" +
+          '<button type="button" id="clear-filter">清除</button>';
+        var btn = $("#clear-filter");
+        if (btn) btn.addEventListener("click", function () { searchOpen = false; setQuery(""); });
+      } else {
+        bar.hidden = true;
+        bar.innerHTML = "";
+      }
+    }
+  }
+
   function initArchive() {
     var box = $("#archive");
     if (box) box.innerHTML = '<div class="state">正在加载…</div>';
@@ -705,27 +757,9 @@
       .then(function (data) {
         DATA = data;
         renderSidebar(data);
-
-        var groups = {};
-        data.posts.forEach(function (p) {
-          var y = (p.date || "").slice(0, 4) || "未知年份";
-          (groups[y] = groups[y] || []).push(p);
-        });
-
-        var years = Object.keys(groups).sort(function (a, b) { return b.localeCompare(a); });
-        box.innerHTML = years.map(function (y) {
-          var rows = groups[y].map(function (p) {
-            return '<a class="archive-row" href="post.html?p=' + encodeSlug(p.slug) + '">' +
-              "<time>" + esc((p.date || "").slice(5)) + "</time>" +
-              '<span class="t">' + esc(p.title) + "</span>" +
-              (p.category ? '<span class="c">' + esc(p.category) + "</span>" : "") +
-              "</a>";
-          }).join("");
-          return '<div class="year-group"><h3 class="year">' + esc(y) + "</h3>" + rows + "</div>";
-        }).join("");
-
-        var c = $("#post-count");
-        if (c) c.textContent = data.count + " 篇";
+        syncSidebar();
+        renderArchive();
+        window.addEventListener("hashchange", function () { renderArchive(); syncSidebar(); });
       })
       .catch(function () {
         renderSidebar(null);
@@ -995,6 +1029,7 @@
     initChrome();
     initCollapse();
     initShare();
+    initSearch();
 
     var page = document.body.getAttribute("data-page");
     if (page === "index") initIndex();
