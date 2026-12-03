@@ -43,9 +43,9 @@
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="8" width="17.6" height="10.5" rx="2.4"/><path d="M8.8 8V6.6A1.8 1.8 0 0 1 10.6 5h2.8a1.8 1.8 0 0 1 1.8 1.6V8"/><path d="M3.2 12.6h17.6"/></svg>',
     pen:
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.1-4.2L16.4 4.5a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7L8.2 18.9 4 20z"/><path d="M14.8 6.1l3.1 3.1"/></svg>',
-    // 微信读书：蓝色圆角底 + 白色翻开书
+    // 微信读书：翻开的书，线性风格与其余站点一致
     weread:
-      '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#3b82f6"/><path d="M5.2 8c2.6-.8 4.7-.4 6.8 1 2.1-1.4 4.2-1.8 6.8-1v8.3c-2.6-.8-4.7-.4-6.8 1-2.1-1.4-4.2-1.8-6.8-1z" fill="#fff"/><path d="M12 9v8.3" stroke="#3b82f6" stroke-width="1"/></svg>',
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5c-2.2-1.5-4.6-1.9-7.3-1.1v12c2.7-.8 5.1-.4 7.3 1.1 2.2-1.5 4.6-1.9 7.3-1.1v-12c-2.7-.8-5.1-.4-7.3 1.1z"/><path d="M12 6.5v12"/></svg>',
     clipboard:
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg>',
     calendar:
@@ -140,6 +140,22 @@
   /* ---------------------------------------------------------
    * 侧栏
    * ------------------------------------------------------- */
+  // 可折叠卡片的展开状态：默认收起，各自记在本机
+  var COLLAPSE_KEYS = { sites: "blog-sites-open", tags: "blog-tags-open" };
+  function collapseOpen(name) {
+    try { return localStorage.getItem(COLLAPSE_KEYS[name]) === "1"; } catch (e) { return false; }
+  }
+  function collapseCard(name, title, bodyHtml, bodyId) {
+    // 带着 #tag=... 链接进来时，标签卡片自动展开，让当前筛选可见
+    var open = collapseOpen(name) || (name === "tags" && !!readFilter().tag);
+    return '<section class="card side-card collapse-card' + (open ? " is-open" : "") + '" data-collapse="' + name + '">' +
+      '<h2 class="side-title collapse-head" role="button" tabindex="0" aria-expanded="' + (open ? "true" : "false") +
+        '" aria-controls="' + bodyId + '"><span>' + title + "</span>" +
+        '<span class="collapse-chev">' + ICONS.arrowRight + "</span></h2>" +
+      '<div class="collapse-body" id="' + bodyId + '"' + (open ? "" : " hidden") + ">" + bodyHtml + "</div>" +
+    "</section>";
+  }
+
   function socialCard() {
     if (!SITE.social || !SITE.social.length) return "";
     var items = SITE.social.map(function (s) {
@@ -162,7 +178,8 @@
       return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + icon +
         "<span>" + esc(s.name) + "</span></a></li>";
     }).join("");
-    return '<section class="card side-card"><h2 class="side-title">我的站点</h2><ul class="list-plain">' + items + "</ul></section>";
+    return collapseCard("sites", "我的站点",
+      '<ul class="list-plain">' + items + "</ul>", "sites-list");
   }
 
   function categoryCard(data) {
@@ -217,7 +234,7 @@
       return '<a class="tag-chip' + active + '" href="index.html#tag=' + encodeURIComponent(t.name) + qsuffix + '">#' +
         esc(t.name) + "<b>" + t.count + "</b></a>";
     }).join("");
-    return '<section class="card side-card"><h2 class="side-title">标签</h2><div class="tag-cloud">' + chips + "</div></section>";
+    return collapseCard("tags", "标签", '<div class="tag-cloud">' + chips + "</div>", "tags-list");
   }
 
   function renderSidebar(data) {
@@ -761,6 +778,33 @@
     });
   }
 
+  // 「我的站点」默认收起，点标题展开；状态记在本机，下次打开保持一致
+  function initCollapse() {
+    document.addEventListener("click", function (e) {
+      if (!e.target || !e.target.closest) return;
+      var head = e.target.closest(".collapse-head");
+      if (!head) return;
+      var card = head.closest("[data-collapse]");
+      if (!card) return;
+      var name = card.getAttribute("data-collapse");
+      var open = !card.classList.contains("is-open");
+      card.classList.toggle("is-open", open);
+      var body = $(".collapse-body", card);
+      if (body) body.hidden = !open;
+      head.setAttribute("aria-expanded", open ? "true" : "false");
+      try {
+        if (COLLAPSE_KEYS[name]) localStorage.setItem(COLLAPSE_KEYS[name], open ? "1" : "0");
+      } catch (err) {}
+    });
+    document.addEventListener("keydown", function (e) {
+      if ((e.key === "Enter" || e.key === " ") && e.target &&
+          e.target.classList && e.target.classList.contains("collapse-head")) {
+        e.preventDefault();
+        e.target.click();
+      }
+    });
+  }
+
   /* ---------------------------------------------------------
    * 页脚 / 浮动按钮
    * ------------------------------------------------------- */
@@ -812,6 +856,7 @@
   function boot() {
     initTheme();
     initChrome();
+    initCollapse();
 
     var page = document.body.getAttribute("data-page");
     if (page === "index") initIndex();

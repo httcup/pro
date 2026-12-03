@@ -244,6 +244,20 @@ button { font: inherit; }
 }
 .search-clear:hover { background: var(--line); color: var(--ink); }
 
+/* 「我的站点」折叠：默认只留标题 */
+.collapse-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.collapse-head:hover { color: var(--ink); }
+.collapse-chev { display: inline-flex; transition: transform .18s ease; }
+[data-collapse].is-open .collapse-chev { transform: rotate(90deg); }
+.collapse-body[hidden] { display: none; }
+
 /* 文章大纲：跟随滚动，高亮当前所在的章节 */
 .side-toc { position: sticky; top: 30px; }
 .toc-card { padding: 16px 10px 12px; }
