@@ -178,6 +178,71 @@ button { font: inherit; }
   color: var(--faint);
 }
 
+/* 分类卡片右上角的搜索入口 */
+.side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.side-head .side-title { margin-bottom: 8px; }
+.search-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: -5px 4px -5px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.search-toggle:hover,
+.search-toggle.is-on { background: var(--bg-soft); color: var(--ink); }
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 6px 10px;
+  padding: 0 6px 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg-soft);
+}
+.search-box[hidden] { display: none; }
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-family: inherit;
+}
+.search-box input::placeholder { color: var(--faint); }
+.search-box input::-webkit-search-cancel-button { display: none; }
+.search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+}
+.search-clear:hover { background: var(--line); color: var(--ink); }
+
 /* 文章大纲：跟随滚动，高亮当前所在的章节 */
 .side-toc { position: sticky; top: 30px; }
 .toc-card { padding: 16px 10px 12px; }

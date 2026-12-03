@@ -45,6 +45,8 @@
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.1-4.2L16.4 4.5a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7L8.2 18.9 4 20z"/><path d="M14.8 6.1l3.1 3.1"/></svg>',
     close:
       '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    search:
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.5 15.5L20 20"/></svg>',
     grid:
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
     folder:
@@ -109,6 +111,7 @@
    * 数据
    * ------------------------------------------------------- */
   var DATA = null;
+  var searchOpen = false;
 
   function loadIndex() {
     return fetch("posts/index.json", { cache: "no-store" }).then(function (res) {
@@ -120,7 +123,7 @@
   function readFilter() {
     var raw = (location.hash || "").replace(/^#/, "");
     var p = new URLSearchParams(raw);
-    return { cat: p.get("cat") || "", tag: p.get("tag") || "" };
+    return { cat: p.get("cat") || "", tag: p.get("tag") || "", q: p.get("q") || "" };
   }
 
   /* ---------------------------------------------------------
@@ -156,30 +159,51 @@
     var page = document.body.getAttribute("data-page");
     var cats = (data && data.categories) || [];
     var total = data ? data.count : 0;
-    var allActive = !cur.cat && !cur.tag && page !== "archive" ? "is-active" : "";
+    var allActive = !cur.cat && !cur.tag && !cur.q && page !== "archive" ? "is-active" : "";
+    var qsuffix = cur.q ? "&q=" + encodeURIComponent(cur.q) : "";
     var rows = '<li><a href="index.html" class="' + allActive + '">' +
       ICONS.grid + "<span>全部</span><span class=\"num\">" + total + "</span></a></li>";
     rows += cats.map(function (c) {
       var active = cur.cat === c.name ? " is-active" : "";
-      return '<li><a href="index.html#cat=' + encodeURIComponent(c.name) + '" class="' + active.trim() + '">' +
+      return '<li><a href="index.html#cat=' + encodeURIComponent(c.name) + qsuffix + '" class="' + active.trim() + '">' +
         ICONS.folder + "<span>" + esc(c.name) + '</span><span class="num">' + c.count + "</span></a></li>";
     }).join("");
 
-    var archiveActive = document.body.getAttribute("data-page") === "archive" ? "is-active" : "";
+    var archiveActive = page === "archive" ? "is-active" : "";
     rows += '<li class="row-sep"></li>' +
       '<li><a href="archive.html" class="' + archiveActive + '">' + ICONS.archive +
       "<span>个人归档</span><span class=\"chev\">" + ICONS.arrowRight + "</span></a></li>";
 
-    return '<section class="card side-card"><h2 class="side-title">文章分类</h2><ul class="list-plain">' + rows + "</ul></section>";
+    // 搜索只在文章列表页出现；点标题右侧的放大镜展开输入框
+    var search = "";
+    if (page === "index") {
+      search =
+        '<div class="side-head">' +
+          '<h2 class="side-title">文章分类</h2>' +
+          '<button type="button" class="search-toggle' + (cur.q ? " is-on" : "") + '" id="search-toggle" ' +
+            'title="搜索文章" aria-label="搜索文章">' + ICONS.search + "</button>" +
+        "</div>" +
+        '<div class="search-box' + (cur.q ? " is-open" : "") + '" id="search-box"' + (cur.q ? "" : " hidden") + ">" +
+          '<input id="search-input" type="search" placeholder="搜标题、摘要、标签…" value="' + esc(cur.q) + '" ' +
+            'autocomplete="off" aria-label="搜索文章">' +
+          '<button type="button" class="search-clear" id="search-clear" title="清空搜索">' + ICONS.close + "</button>" +
+        "</div>";
+    } else {
+      search = '<h2 class="side-title">文章分类</h2>';
+    }
+
+    return '<section class="card side-card">' + search + '<ul class="list-plain">' + rows + "</ul></section>";
   }
 
   function tagCard(data) {
-    var cur = readFilter().tag;
+    var f = readFilter();
+    var cur = f.tag;
+    var qsuffix = f.q ? "&q=" + encodeURIComponent(f.q) : "";
     var tags = (data && data.tags) || [];
     if (!tags.length) return "";
     var chips = tags.map(function (t) {
       var active = cur === t.name ? " is-active" : "";
-      return '<a class="tag-chip' + active + '" href="index.html#tag=' + encodeURIComponent(t.name) + '">#' +
+      return '<a class="tag-chip' + active + '" href="index.html#tag=' + encodeURIComponent(t.name) + qsuffix + '">#' +
         esc(t.name) + "<b>" + t.count + "</b></a>";
     }).join("");
     return '<section class="card side-card"><h2 class="side-title">标签</h2><div class="tag-cloud">' + chips + "</div></section>";
@@ -225,16 +249,52 @@
     var cur = readFilter();
     $$(".rail .list-plain a").forEach(function (a) {
       var href = a.getAttribute("href") || "";
-      var isAll = /index\.html$/.test(href);
-      if (isAll) { a.classList.toggle("is-active", !cur.cat && !cur.tag); }
-      else if (href.indexOf("#cat=") > -1) {
-        a.classList.toggle("is-active", decodeURIComponent(href.split("#cat=")[1]) === cur.cat);
+      if (/index\.html$/.test(href)) {
+        a.classList.toggle("is-active", !cur.cat && !cur.tag && !cur.q);
+        return;
+      }
+      var m = /[#?&]cat=([^&]+)/.exec(href);
+      if (m) {
+        var name = decodeURIComponent(m[1]);
+        a.classList.toggle("is-active", name === cur.cat);
+        // 搜索词是后来输入的，链接要跟着带上，切分类才不会把它弄丢
+        a.setAttribute("href", "index.html#cat=" + encodeURIComponent(name) +
+          (cur.q ? "&q=" + encodeURIComponent(cur.q) : ""));
       }
     });
     $$(".rail .tag-chip").forEach(function (a) {
       var href = a.getAttribute("href") || "";
-      a.classList.toggle("is-active", decodeURIComponent((href.split("#tag=")[1] || "")) === cur.tag);
+      var m = /[#?&]tag=([^&]+)/.exec(href);
+      if (m) {
+        var name = decodeURIComponent(m[1]);
+        a.classList.toggle("is-active", name === cur.tag);
+        a.setAttribute("href", "index.html#tag=" + encodeURIComponent(name) +
+          (cur.q ? "&q=" + encodeURIComponent(cur.q) : ""));
+      } else {
+        a.classList.remove("is-active");
+      }
     });
+
+    var input = $("#search-input");
+    if (input && document.activeElement !== input && input.value !== cur.q) input.value = cur.q;
+    var box = $("#search-box");
+    if (box) box.hidden = !(searchOpen || !!cur.q);
+    var tg = $("#search-toggle");
+    if (tg) tg.classList.toggle("is-on", !!cur.q);
+  }
+
+  // 搜索词写进 hash（#q=...），和分类/标签共用一套链接状态；replaceState 不污染前进后退
+  function setQuery(q) {
+    var cur = readFilter();
+    var p = new URLSearchParams();
+    if (cur.cat) p.set("cat", cur.cat);
+    if (cur.tag) p.set("tag", cur.tag);
+    q = String(q || "").trim();
+    if (q) p.set("q", q);
+    var s = p.toString();
+    history.replaceState(null, "", location.pathname + location.search + (s ? "#" + s : ""));
+    renderList();
+    syncSidebar();
   }
 
   /* ---------------------------------------------------------
@@ -264,6 +324,10 @@
     var posts = DATA.posts.filter(function (p) {
       if (cur.cat && p.category !== cur.cat) return false;
       if (cur.tag && (p.tags || []).indexOf(cur.tag) === -1) return false;
+      if (cur.q) {
+        var hay = [p.title, p.summary, p.category, (p.tags || []).join(" ")].join(" ").toLowerCase();
+        if (hay.indexOf(cur.q.toLowerCase()) === -1) return false;
+      }
       return true;
     });
 
@@ -273,14 +337,18 @@
 
     var bar = $("#filter-bar");
     if (bar) {
-      if (cur.cat || cur.tag) {
+      if (cur.cat || cur.tag || cur.q) {
         bar.hidden = false;
         bar.innerHTML = '<span class="lbl">筛选</span>' +
           (cur.cat ? "<b>分类 · " + esc(cur.cat) + "</b>" : "") +
           (cur.tag ? "<b>#" + esc(cur.tag) + "</b>" : "") +
+          (cur.q ? "<b>搜索 · " + esc(cur.q) + "</b>" : "") +
           '<button type="button" id="clear-filter">清除</button>';
         var btn = $("#clear-filter");
-        if (btn) btn.addEventListener("click", function () { location.hash = ""; });
+        if (btn) btn.addEventListener("click", function () {
+          searchOpen = false;
+          setQuery("");
+        });
       } else {
         bar.hidden = true;
         bar.innerHTML = "";
@@ -288,21 +356,57 @@
     }
 
     if (!posts.length) {
-      list.innerHTML = '<li class="state">这个筛选下还没有文章。<br>换个分类或标签看看。</li>';
+      list.innerHTML = '<li class="state">没有找到匹配的文章。<br>换个关键词，或清除分类/标签筛选看看。</li>';
     } else {
       list.innerHTML = posts.map(postItemHTML).join("");
     }
+  }
+
+  function initSearch() {
+    // 事件委托：侧栏重绘后不用重新绑定
+    document.addEventListener("click", function (e) {
+      if (!e.target || !e.target.closest) return;
+      var toggle = e.target.closest("#search-toggle");
+      if (toggle) {
+        searchOpen = !searchOpen;
+        syncSidebar();
+        if (searchOpen) {
+          var input = $("#search-input");
+          if (input) input.focus();
+        }
+        return;
+      }
+      var clear = e.target.closest("#search-clear");
+      if (clear) {
+        searchOpen = false;
+        setQuery("");
+        var box = $("#search-input");
+        if (box) box.focus();
+      }
+    });
+    document.addEventListener("input", function (e) {
+      if (e.target && e.target.id === "search-input") setQuery(e.target.value);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.target && e.target.id === "search-input" && e.key === "Escape") {
+        searchOpen = false;
+        setQuery("");
+        e.target.blur();
+      }
+    });
   }
 
   function initIndex() {
     var list = $("#post-list");
     if (list) list.innerHTML = '<li class="state">正在加载文章…</li>';
     if (SITE.title) document.title = SITE.title;
+    initSearch();
 
     loadIndex()
       .then(function (data) {
         DATA = data;
         renderSidebar(data);
+        syncSidebar();
         renderList();
         window.addEventListener("hashchange", function () { renderList(); syncSidebar(); });
       })
