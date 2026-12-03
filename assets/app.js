@@ -43,6 +43,17 @@
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="8" width="17.6" height="10.5" rx="2.4"/><path d="M8.8 8V6.6A1.8 1.8 0 0 1 10.6 5h2.8a1.8 1.8 0 0 1 1.8 1.6V8"/><path d="M3.2 12.6h17.6"/></svg>',
     pen:
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.1-4.2L16.4 4.5a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7L8.2 18.9 4 20z"/><path d="M14.8 6.1l3.1 3.1"/></svg>',
+    // 微信读书：蓝色圆角底 + 白色翻开书
+    weread:
+      '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#3b82f6"/><path d="M5.2 8c2.6-.8 4.7-.4 6.8 1 2.1-1.4 4.2-1.8 6.8-1v8.3c-2.6-.8-4.7-.4-6.8 1-2.1-1.4-4.2-1.8-6.8-1z" fill="#fff"/><path d="M12 9v8.3" stroke="#3b82f6" stroke-width="1"/></svg>',
+    clipboard:
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg>',
+    calendar:
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13h2M14 13h2M8 17h2"/></svg>',
+    brush:
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c2.5.5 4.5-.3 5.3-2.4.5-1.4 1.4-2.4 2.8-3l6.6-6.6a2 2 0 0 0-2.8-2.8L9.3 11.8C8.7 13.2 7.7 14.1 6.3 14.6 4 15.4 3.5 17.5 4 20z"/><path d="M14.5 6.5l3 3"/></svg>',
+    board:
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="14" rx="2.5"/><path d="M8 18.5V20h8v-1.5"/><path d="M7 9h6M7 12.5h10"/></svg>',
     close:
       '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     search:
