@@ -162,19 +162,21 @@
     "</section>";
   }
 
-  function socialCard() {
+  // 资料卡底部的一排图标，只留图标不带文字；微信仍用原来的二维码弹层
+  function socialIcons() {
     if (!SITE.social || !SITE.social.length) return "";
     var items = SITE.social.map(function (s) {
       var icon = ICONS[s.icon] || ICONS.link;
       if (s.type === "qr") {
-        return '<li><button type="button" class="link-btn" data-qr="' + esc(s.qr) + '" data-qr-name="' +
-          esc(s.name) + '" data-qr-note="' + esc(s.note || "") + '">' + icon +
-          "<span>" + esc(s.name) + "</span></button></li>";
+        return '<button type="button" class="social-icon" title="' + esc(s.name) + '" aria-label="' + esc(s.name) +
+          '" data-qr="' + esc(s.qr) + '" data-qr-name="' + esc(s.name) +
+          '" data-qr-note="' + esc(s.note || "") + '">' + icon + "</button>";
       }
       var ext = /^https?:/.test(s.url) ? ' target="_blank" rel="noopener"' : "";
-      return '<li><a href="' + esc(s.url) + '"' + ext + ">" + icon + "<span>" + esc(s.name) + "</span></a></li>";
+      return '<a class="social-icon" href="' + esc(s.url) + '"' + ext +
+        ' title="' + esc(s.name) + '" aria-label="' + esc(s.name) + '">' + icon + "</a>";
     }).join("");
-    return '<section class="card side-card"><h2 class="side-title">社交链接</h2><ul class="list-plain">' + items + "</ul></section>";
+    return '<div class="profile-social">' + items + "</div>";
   }
 
   function sitesCard() {
@@ -264,8 +266,8 @@
           (SITE.bio ? '<p class="bio">' + esc(SITE.bio) + "</p>" : "") +
           (SITE.description ? '<p class="bio-extra">' + esc(SITE.description) + "</p>" : "") +
         "</div>" +
+        socialIcons() +
       "</section>" +
-      socialCard() +
       sitesCard();
 
     var img = $(".avatar", side);
