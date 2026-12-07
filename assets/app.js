@@ -147,9 +147,14 @@
    * 侧栏
    * ------------------------------------------------------- */
   // 可折叠卡片的展开状态：默认收起，各自记在本机
-  var COLLAPSE_KEYS = { sites: "blog-sites-open", tags: "blog-tags-open" };
+  var COLLAPSE_KEYS = { sites: "blog-sites-open-v2", tags: "blog-tags-open" };
   function collapseOpen(name) {
-    try { return localStorage.getItem(COLLAPSE_KEYS[name]) === "1"; } catch (e) { return false; }
+    // 「我的站点」默认展开；换 key 让旧的收起状态不再生效
+    try {
+      var v = localStorage.getItem(COLLAPSE_KEYS[name]);
+      if (v === null) return name === "sites";
+      return v === "1";
+    } catch (e) { return name === "sites"; }
   }
   function collapseCard(name, title, bodyHtml, bodyId) {
     // 带着 #tag=... 链接进来时，标签卡片自动展开，让当前筛选可见
@@ -187,7 +192,7 @@
         "<span>" + esc(s.name) + "</span></a></li>";
     }).join("");
     return collapseCard("sites", "我的站点",
-      '<ul class="list-plain">' + items + "</ul>", "sites-list");
+      '<ul class="list-plain sites-grid">' + items + "</ul>", "sites-list");
   }
 
   function categoryCard(data) {

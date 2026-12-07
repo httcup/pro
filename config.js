@@ -40,14 +40,14 @@ window.SITE = {
 
   // 自己的站点
   sites: [
-    { name: "小胡的书签收藏", icon: "bookmark", url: "https://xhxh.vip/" },
-    { name: "小胡的工具箱", icon: "toolbox", url: "https://139t.cn" },
+    { name: "书签收藏", icon: "bookmark", url: "https://xhxh.vip/" },
+    { name: "阅读记录", icon: "weread", url: "https://book.139t.cn/" },
+    { name: "工具箱", icon: "toolbox", url: "https://139t.cn" },
     { name: "随手记", icon: "pen", url: "https://5xh.cn" },
-    { name: "我的阅读记录", icon: "weread", url: "https://book.139t.cn/" },
-    { name: "临时剪贴板", icon: "clipboard", url: "https://note.139t.cn/" },
-    { name: "万年历·倒数日·预约倒计时", icon: "calendar", url: "https://time.139t.cn/" },
     { name: "字帖工坊", icon: "brush", url: "https://zitie.139t.cn/" },
-    { name: "无限白板", icon: "board", url: "https://board.139t.cn/" }
+    { name: "无限白板", icon: "board", url: "https://board.139t.cn/" },
+    { name: "临时剪切板", icon: "clipboard", url: "https://note.139t.cn/" },
+    { name: "万年历・倒数日・预约倒计时", icon: "calendar", url: "https://time.139t.cn/" }
   ],
 
   // 页脚
