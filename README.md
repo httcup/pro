@@ -33,6 +33,7 @@ python3 -m http.server 8000
 │   ├── wx-qr.png              # 公众号二维码（点社交链接弹出）
 │   ├── favicon.png            # 站点图标（狗头头像，64px）
 │   └── favicon.svg            # 旧版图标，可删
+├── favicon.ico                # 根目录图标（16/32/48，浏览器书签默认会找它）
 ├── posts/
 │   ├── index.json             # 文章索引（自动生成，别手改）
 │   └── *.md                   # 你的文章
