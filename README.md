@@ -106,7 +106,7 @@ window.SITE = {
     { name: "书签收藏", icon: "bookmark", url: "https://xhxh.vip/" },
     { name: "阅读记录", icon: "weread", url: "https://book.139t.cn/" },
     { name: "工具箱", icon: "toolbox", url: "https://139t.cn" },
-    { name: "随手记", icon: "pen", url: "https://5xh.cn" },
+    { name: "随手记", icon: "pen", url: "https://n.139t.cn" },
     { name: "字帖工坊", icon: "brush", url: "https://zitie.139t.cn/" },
     { name: "无限白板", icon: "board", url: "https://board.139t.cn/" },
     { name: "临时剪切板", icon: "clipboard", url: "https://note.139t.cn/" },
