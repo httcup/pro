@@ -58,6 +58,8 @@
       '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     search:
       '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.5 15.5L20 20"/></svg>',
+    toc:
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.6" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.6" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.6" cy="18" r="1" fill="currentColor" stroke="none"/></svg>',
     share:
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/></svg>',
     copy:
@@ -620,6 +622,71 @@
   var tocBound = false;
   var tocHeads = [];
 
+  // 手机端：右侧悬浮按钮 + 抽屉大纲，复用桌面大纲的标题和序号
+  function renderMobileTOC(items) {
+    var oldFab = $("#toc-fab");
+    if (oldFab) oldFab.parentNode.removeChild(oldFab);
+    var oldMask = $("#toc-drawer-mask");
+    if (oldMask) oldMask.parentNode.removeChild(oldMask);
+    document.body.classList.remove("toc-open");
+    if (!items) return;
+
+    var fab = document.createElement("button");
+    fab.type = "button";
+    fab.id = "toc-fab";
+    fab.className = "toc-fab";
+    fab.title = "文章大纲";
+    fab.setAttribute("aria-label", "文章大纲");
+    fab.innerHTML = ICONS.toc;
+    document.body.appendChild(fab);
+
+    var mask = document.createElement("div");
+    mask.id = "toc-drawer-mask";
+    mask.className = "toc-drawer-mask";
+    mask.hidden = true;
+    mask.innerHTML =
+      '<aside class="toc-drawer" role="dialog" aria-label="文章大纲">' +
+        '<div class="toc-drawer-head"><span>文章大纲</span>' +
+          '<button type="button" class="toc-drawer-close" aria-label="关闭">' + ICONS.close + "</button></div>" +
+        '<ul class="toc-list toc-drawer-list" id="toc-drawer-list">' + items + "</ul>" +
+      "</aside>";
+    document.body.appendChild(mask);
+
+    function openDrawer() {
+      mask.hidden = false;
+      document.body.classList.add("toc-open");
+      var active = $(".toc-drawer-list a.is-active", mask);
+      if (active && active.scrollIntoView) active.scrollIntoView({ block: "center" });
+    }
+    function closeDrawer() {
+      mask.hidden = true;
+      document.body.classList.remove("toc-open");
+    }
+
+    fab.addEventListener("click", openDrawer);
+    mask.addEventListener("click", function (e) {
+      if (e.target === mask || (e.target.closest && e.target.closest(".toc-drawer-close"))) closeDrawer();
+    });
+    $$(".toc-drawer-list a", mask).forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        var t = document.getElementById(a.getAttribute("href").slice(1));
+        closeDrawer();
+        if (!t) return;
+        setTimeout(function () {
+          window.scrollTo({
+            top: t.getBoundingClientRect().top + window.pageYOffset - 18,
+            behavior: "smooth"
+          });
+        }, 60);
+        history.replaceState(null, "", "#" + t.id);
+      });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !mask.hidden) closeDrawer();
+    });
+  }
+
   function renderTOC(container) {
     var box = $("#side-toc");
     if (!box) return;
@@ -628,7 +695,7 @@
     tocHeads = heads;
     box.innerHTML = "";
     // 只有一两个标题就不占一栏
-    if (heads.length < 2) { box.hidden = true; return; }
+    if (heads.length < 2) { box.hidden = true; renderMobileTOC(""); return; }
     box.hidden = false;
 
     var items = heads.map(function (h, i) {
@@ -643,6 +710,8 @@
         '<h2 class="side-title">文章大纲</h2>' +
         '<ul class="toc-list">' + items + "</ul>" +
       "</section>";
+
+    renderMobileTOC(items);
 
     $$(".toc-list a", box).forEach(function (a) {
       a.addEventListener("click", function (e) {
@@ -668,16 +737,20 @@
   }
 
   function syncTOC() {
+    if (!tocHeads.length) return;
     var box = $("#side-toc");
-    if (!box || box.hidden || !tocHeads.length) return;
-    var links = $$(".toc-list a", box);
-    if (!links.length) return;
+    var drawer = $("#toc-drawer-list");
+    if ((!box || box.hidden) && !drawer) return;
 
     var idx = 0;
     for (var i = 0; i < tocHeads.length; i++) {
       if (tocHeads[i].getBoundingClientRect().top <= 96) idx = i;
     }
-    links.forEach(function (a, i) { a.classList.toggle("is-active", i === idx); });
+    function mark(links) {
+      links.forEach(function (a, i) { a.classList.toggle("is-active", i === idx); });
+    }
+    if (box && !box.hidden) mark($$(".toc-list a", box));
+    if (drawer) mark($$("a", drawer));
   }
 
   function renderPostNav(slug) {
