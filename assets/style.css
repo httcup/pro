@@ -477,7 +477,9 @@ button { font: inherit; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
 }
 .toc-drawer-head span { font-size: 15px; font-weight: 600; color: var(--ink); }
 .toc-drawer-close {
@@ -495,14 +497,55 @@ button { font: inherit; }
 }
 .toc-drawer-close:hover { background: var(--bg-soft); color: var(--ink); }
 .toc-drawer .toc-list { max-height: none; overflow: visible; }
+.toc-drawer .toc-list li { margin: 0; }
 .toc-drawer .toc-list a {
-  padding: 10px 8px 10px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  margin-left: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   font-size: 14px;
-  -webkit-line-clamp: 3;
+  line-height: 1.55;
+  color: var(--ink-2);
+  overflow: visible;
 }
-.toc-drawer .toc-l1 a { font-size: 14.5px; }
-.toc-drawer .toc-l2 a { padding-left: 18px; }
-.toc-drawer .toc-l3 a { padding-left: 30px; font-size: 13px; }
+.toc-drawer .toc-list a:hover { background: transparent; color: var(--ink); }
+.toc-drawer .toc-text {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* 右侧的短横线，当前章节变成竖条 */
+.toc-drawer .toc-list a::after {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--line);
+  transition: width .15s ease, height .15s ease, background .15s ease;
+}
+.toc-drawer .toc-list a.is-active {
+  color: var(--ink);
+  font-weight: 600;
+  background: transparent;
+  border: 0;
+}
+.toc-drawer .toc-list a.is-active::after {
+  width: 3px;
+  height: 18px;
+  background: var(--accent);
+}
+.toc-drawer .toc-l1 a { padding-left: 0; font-size: 14.5px; font-weight: 600; color: var(--ink); }
+.toc-drawer .toc-l2 a { padding-left: 12px; }
+.toc-drawer .toc-l3 a { padding-left: 26px; font-size: 13px; }
 body.toc-open { overflow: hidden; }
 
 .list-plain {

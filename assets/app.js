@@ -705,13 +705,21 @@
         '<a href="#sec-' + i + '">' + esc((h.textContent || "").trim()) + "</a></li>";
     }).join("");
 
+    // 抽屉里的每一行用 span 包住文字，右侧留出「—」指示位
+    var drawerItems = heads.map(function (h, i) {
+      var lvl = parseInt(h.tagName.slice(1), 10) || 2;
+      return '<li class="toc-l' + lvl + '">' +
+        '<a href="#sec-' + i + '"><span class="toc-text">' +
+        esc((h.textContent || "").trim()) + "</span></a></li>";
+    }).join("");
+
     box.innerHTML =
       '<section class="card side-card toc-card">' +
         '<h2 class="side-title">文章大纲</h2>' +
         '<ul class="toc-list">' + items + "</ul>" +
       "</section>";
 
-    renderMobileTOC(items);
+    renderMobileTOC(drawerItems);
 
     $$(".toc-list a", box).forEach(function (a) {
       a.addEventListener("click", function (e) {
