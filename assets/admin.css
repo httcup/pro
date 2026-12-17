@@ -555,3 +555,60 @@ body[data-page="admin"] {
 
 .row-fields select { width: 104px; flex: none; }
 .row-fields .qr-upload { flex: none; height: 30px; margin-left: 0; padding: 0 9px; }
+
+/* 文章列表：按分类折叠 */
+.cat-group { margin-bottom: 2px; }
+.cat-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.cat-toggle:hover { background: var(--bg-soft); color: var(--ink); }
+.cat-arrow {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 5px 0 1px;
+  border-right: 1.5px solid var(--faint);
+  border-bottom: 1.5px solid var(--faint);
+  transform: rotate(-45deg);
+  transition: transform .15s ease, border-color .15s ease;
+}
+.cat-group.is-open .cat-arrow {
+  border-color: var(--accent);
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.cat-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.cat-num {
+  flex: none;
+  min-width: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.8;
+  text-align: center;
+}
+.cat-items {
+  list-style: none;
+  margin: 1px 0 4px;
+  padding: 0 0 0 8px;
+}

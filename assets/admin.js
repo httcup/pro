@@ -27,8 +27,18 @@
     siteDirty: false,
     savingSite: false,
     social: [],
-    sites: []
+    sites: [],
+    openCats: {}
   };
+
+  var OPEN_CATS_KEY = "blog-admin-open-cats";
+  function loadOpenCats() {
+    try { return JSON.parse(localStorage.getItem(OPEN_CATS_KEY) || "{}") || {}; }
+    catch (e) { return {}; }
+  }
+  function saveOpenCats() {
+    try { localStorage.setItem(OPEN_CATS_KEY, JSON.stringify(state.openCats)); } catch (e) {}
+  }
 
   var SOCIAL_ICONS = [
     ["x", "X"], ["mail", "邮箱"], ["wechat", "微信"], ["github", "GitHub"], ["link", "链接"], ["rss", "RSS"]
@@ -378,10 +388,22 @@
     if (list) list.innerHTML = '<li class="list-empty">' + esc(text) + "</li>";
   }
 
+  function postItemHTML(p, cur) {
+    return '<li class="admin-item' + (p.slug === cur ? " is-active" : "") + '" data-slug="' + esc(p.slug) + '">' +
+      '<div class="item-title"><span>' + esc(p.title) + "</span>" +
+        '<button type="button" class="pin-btn' + (p.pinned ? " on" : "") + '" data-pin="' + esc(p.slug) + '" title="' +
+          (p.pinned ? "取消置顶" : "置顶这篇文章") + '">' + (p.pinned ? "已置顶" : "置顶") + "</button></div>" +
+      '<div class="item-meta">' +
+        (p.draft ? '<span class="mini-badge draft">草稿</span>' : "") +
+        (p.date ? "<span>" + esc(p.date) + "</span>" : "") +
+      "</div></li>";
+  }
+
   function renderList() {
     var list = $("#post-list");
     if (!list) return;
     var q = ($("#list-search").value || "").trim().toLowerCase();
+    var searching = !!q;
     var items = state.posts.filter(function (p) {
       if (!q) return true;
       return p.title.toLowerCase().indexOf(q) !== -1 || p.slug.toLowerCase().indexOf(q) !== -1;
@@ -393,17 +415,36 @@
       list.innerHTML = '<li class="list-empty">没有匹配的文章</li>';
       return;
     }
+
+    // 按分类分组，点分类名展开 / 收起
+    var groups = {};
+    items.forEach(function (p) {
+      var c = p.category || "未分类";
+      (groups[c] = groups[c] || []).push(p);
+    });
+    var cats = Object.keys(groups).sort(function (a, b) {
+      if (groups[a].length !== groups[b].length) return groups[b].length - groups[a].length;
+      return a.localeCompare(b);
+    });
     var cur = state.current && state.current.mode === "edit" ? state.current.slug : "";
-    list.innerHTML = items.map(function (p) {
-      return '<li class="admin-item' + (p.slug === cur ? " is-active" : "") + '" data-slug="' + esc(p.slug) + '">' +
-        '<div class="item-title"><span>' + esc(p.title) + "</span>" +
-          '<button type="button" class="pin-btn' + (p.pinned ? " on" : "") + '" data-pin="' + esc(p.slug) + '" title="' +
-            (p.pinned ? "取消置顶" : "置顶这篇文章") + '">' + (p.pinned ? "已置顶" : "置顶") + "</button></div>" +
-        '<div class="item-meta">' +
-          (p.draft ? '<span class="mini-badge draft">草稿</span>' : "") +
-          (p.date ? "<span>" + esc(p.date) + "</span>" : "") +
-          (p.category ? "<span>· " + esc(p.category) + "</span>" : "") +
-        "</div></li>";
+    var curCat = "";
+    if (cur) {
+      var cp = state.posts.filter(function (x) { return x.slug === cur; })[0];
+      if (cp) curCat = cp.category || "未分类";
+    }
+
+    list.innerHTML = cats.map(function (c) {
+      var saved = state.openCats[c];
+      var open = searching || saved === true || (saved === undefined && c === curCat);
+      return '<li class="cat-group' + (open ? " is-open" : "") + '" data-cat="' + esc(c) + '">' +
+        '<button type="button" class="cat-toggle" data-cat="' + esc(c) + '" aria-expanded="' + (open ? "true" : "false") + '">' +
+          '<span class="cat-arrow" aria-hidden="true"></span>' +
+          '<span class="cat-name">' + esc(c) + "</span>" +
+          '<span class="cat-num">' + groups[c].length + "</span>" +
+        "</button>" +
+        '<ul class="cat-items"' + (open ? "" : " hidden") + ">" +
+          groups[c].map(function (p) { return postItemHTML(p, cur); }).join("") +
+        "</ul></li>";
     }).join("");
   }
 
@@ -462,6 +503,8 @@
     if (!p) return;
     if (!confirmDiscard()) return;
     state.current = { mode: "edit", slug: slug, sha: p.sha };
+    state.openCats[p.category || "未分类"] = true;
+    saveOpenCats();
     fillEditor(p);
     showEditor("编辑文章");
     state.dirty = false;
@@ -563,9 +606,12 @@
         var saved = state.posts.filter(function (x) { return x.slug === slug; })[0];
         if (saved) {
           state.current = { mode: "edit", slug: slug, sha: saved.sha };
+          state.openCats[saved.category || "未分类"] = true;
+          saveOpenCats();
           fillEditor(saved);
           showEditor("编辑文章");
           state.dirty = false;
+          renderList();
         }
         updateActiveItem();
       }).catch(function () {});
@@ -1091,6 +1137,19 @@
     $("#list-search").addEventListener("input", renderList);
 
     $("#post-list").addEventListener("click", function (e) {
+      var toggle = e.target.closest && e.target.closest(".cat-toggle");
+      if (toggle) {
+        // 搜索时强制展开，不记录折叠状态
+        if (($("#list-search").value || "").trim()) return;
+        var c = toggle.getAttribute("data-cat");
+        var saved = state.openCats[c];
+        var curEl = toggle.closest(".cat-group");
+        var currentlyOpen = curEl && curEl.classList.contains("is-open");
+        state.openCats[c] = !currentlyOpen;
+        saveOpenCats();
+        renderList();
+        return;
+      }
       var pinBtn = e.target.closest && e.target.closest(".pin-btn");
       if (pinBtn) {
         e.stopPropagation();
@@ -1270,6 +1329,7 @@
   }
 
   function boot() {
+    state.openCats = loadOpenCats();
     bindEvents();
     var token = getStoredToken();
     if (!token) { showLogin(); return; }
