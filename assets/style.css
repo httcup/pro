@@ -1198,13 +1198,13 @@ body.modal-open { overflow: hidden; }
     gap: 14px;
   }
 
-  /* 手机/平板：资料 → 分类标签 → 文章列表 → 社交与站点 */
+  /* 手机/平板：资料 → 分类标签 → 我的站点 → 文章列表 */
   .side-right { display: contents; }
   .profile { order: 1; }
   .side-left { order: 2; position: static; flex-direction: row; gap: 12px; }
   .side-left .side-card { flex: 1; min-width: 0; }
-  .main { order: 3; }
-  .side-right .side-card { order: 4; }
+  .side-right .side-card { order: 3; }
+  .main { order: 4; }
   .foot { order: 5; }
 
   /* 文章页没有资料栏，正文优先 */
