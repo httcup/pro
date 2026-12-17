@@ -18,7 +18,7 @@
         <span class="brand-dot" aria-hidden="true"></span>
         <div>
           <h1>博客后台</h1>
-          <p>上传、编辑、置顶文章</p>
+          <p>文章 · 分类标签 · 资料与站点</p>
         </div>
       </div>
       <div class="admin-top-actions">
@@ -45,6 +45,13 @@
 
     <!-- 主界面 -->
     <section id="app-view" hidden>
+      <nav class="admin-tabs" id="admin-tabs">
+        <button type="button" class="tab-btn is-active" data-tab="posts">文章管理</button>
+        <button type="button" class="tab-btn" data-tab="taxonomy">分类与标签</button>
+        <button type="button" class="tab-btn" data-tab="site">资料与站点</button>
+      </nav>
+
+      <div class="tab-pane" id="pane-posts">
       <div class="admin-layout">
         <aside class="admin-card side-panel">
           <div class="side-tools">
@@ -120,6 +127,65 @@
         </main>
       </div>
       <datalist id="cat-list"></datalist>
+      </div>
+
+      <!-- 分类与标签 -->
+      <div class="tab-pane" id="pane-taxonomy" hidden>
+        <div class="taxonomy-grid">
+          <section class="admin-card tax-card">
+            <div class="tax-head"><h2>文章分类</h2><span>重命名会同步更新所有文章</span></div>
+            <ul class="tax-list" id="cat-manage-list"></ul>
+            <p class="tax-tip">新增分类：在文章编辑里直接填写新分类名即可。</p>
+          </section>
+          <section class="admin-card tax-card">
+            <div class="tax-head"><h2>文章标签</h2><span>重命名 / 删除会应用到所有文章</span></div>
+            <ul class="tax-list" id="tag-manage-list"></ul>
+            <p class="tax-tip">新增标签：在文章编辑的标签输入框里填写。</p>
+          </section>
+        </div>
+        <div class="msg" id="tax-msg"></div>
+      </div>
+
+      <!-- 资料与站点 -->
+      <div class="tab-pane" id="pane-site" hidden>
+        <div class="site-loading" id="site-loading">正在读取站点配置…</div>
+        <div id="site-form" hidden>
+          <section class="admin-card site-card">
+            <div class="section-head"><h2>个人资料</h2></div>
+            <div class="editor-grid">
+              <label class="field"><span>浏览器标题</span><input type="text" id="s-title"></label>
+              <label class="field"><span>侧栏显示的名字</span><input type="text" id="s-name"></label>
+              <label class="field span-2"><span>签名（名字下面一行）</span><input type="text" id="s-bio"></label>
+              <label class="field span-2"><span>长一点的介绍</span><textarea id="s-description" rows="2"></textarea></label>
+              <label class="field span-2"><span>页脚</span><input type="text" id="s-footer"></label>
+            </div>
+            <div class="avatar-row">
+              <img id="s-avatar-preview" class="avatar-preview" alt="头像预览">
+              <div class="avatar-fields">
+                <label class="field"><span>头像地址（本地路径或图片 URL）</span><input type="text" id="s-avatar" placeholder="assets/avatar.jpg"></label>
+                <label class="upload-btn"><input type="file" id="s-avatar-file" accept="image/*" hidden><span>上传新头像</span></label>
+              </div>
+            </div>
+          </section>
+
+          <section class="admin-card site-card">
+            <div class="section-head"><h2>社交链接</h2><button type="button" class="ghost-btn" id="add-social">+ 添加</button></div>
+            <div class="rows" id="social-rows"></div>
+            <p class="tax-tip">前台只显示图标（悬停显示名称）。类型选「二维码」时会弹出图片，适合微信公众号。</p>
+          </section>
+
+          <section class="admin-card site-card">
+            <div class="section-head"><h2>我的站点</h2><button type="button" class="ghost-btn" id="add-site">+ 添加</button></div>
+            <div class="rows" id="site-rows"></div>
+            <p class="tax-tip">前台按顺序两列排布；长名字放最后会自动占整行。</p>
+          </section>
+
+          <div class="site-foot">
+            <button type="button" class="primary-btn" id="site-save-btn">保存修改</button>
+            <span class="msg" id="site-msg"></span>
+          </div>
+        </div>
+      </div>
     </section>
   </div>
 

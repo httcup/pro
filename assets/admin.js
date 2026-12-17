@@ -18,8 +18,25 @@
     current: null, // { mode: "edit"|"new", slug, sha }
     dirty: false,
     saving: false,
-    loading: false
+    loading: false,
+    tab: "posts",
+    cfg: null,
+    cfgSha: "",
+    cfgLoaded: false,
+    cfgLoading: null,
+    siteDirty: false,
+    savingSite: false,
+    social: [],
+    sites: []
   };
+
+  var SOCIAL_ICONS = [
+    ["x", "X"], ["mail", "邮箱"], ["wechat", "微信"], ["github", "GitHub"], ["link", "链接"], ["rss", "RSS"]
+  ];
+  var SITE_ICONS = [
+    ["bookmark", "书签"], ["weread", "书本 / 阅读"], ["toolbox", "工具箱"], ["pen", "笔 / 笔记"],
+    ["brush", "毛笔"], ["board", "白板"], ["clipboard", "剪贴板"], ["calendar", "日历"], ["link", "链接"]
+  ];
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -111,10 +128,33 @@
     return "/repos/" + OWNER + "/" + REPO + "/contents/" + POSTS_DIR + "/" + encodeURIComponent(name);
   }
 
-  function putFile(name, content, sha, message) {
-    var body = { message: message, content: b64(content), branch: BRANCH };
+  function putPath(path, b64Content, sha, message) {
+    var body = { message: message, content: b64Content, branch: BRANCH };
     if (sha) body.sha = sha;
-    return gh(pathOf(name), { method: "PUT", body: body });
+    return gh("/repos/" + OWNER + "/" + REPO + "/contents/" + path, { method: "PUT", body: body });
+  }
+
+  function putFile(name, content, sha, message) {
+    return putPath(POSTS_DIR + "/" + encodeURIComponent(name), b64(content), sha, message);
+  }
+
+  function unb64(str) {
+    var bin = atob(String(str || "").replace(/\s/g, ""));
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function fileToB64(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var s = String(reader.result || "");
+        resolve(s.slice(s.indexOf(",") + 1));
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
   }
 
   function deleteFile(name, sha, message) {
@@ -626,6 +666,360 @@
   }
 
   /* ---------------------------------------------------------
+   * 分类与标签管理
+   * ------------------------------------------------------- */
+  function setTaxMsg(text, cls) {
+    var el = $("#tax-msg");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "msg" + (cls ? " " + cls : "");
+  }
+
+  function renderTaxonomy() {
+    var cats = {}, tags = {};
+    state.posts.forEach(function (p) {
+      var c = p.category || "未分类";
+      cats[c] = (cats[c] || 0) + 1;
+      (p.tags || []).forEach(function (t) { tags[t] = (tags[t] || 0) + 1; });
+    });
+    function rows(obj, kind) {
+      var keys = Object.keys(obj).sort(function (a, b) { return obj[b] - obj[a] || a.localeCompare(b); });
+      if (!keys.length) return '<li class="list-empty">暂无</li>';
+      return keys.map(function (k) {
+        return '<li class="tax-row">' +
+          '<span class="tax-name">' + (kind === "tag" ? "#" : "") + esc(k) + "</span>" +
+          '<span class="tax-count">' + obj[k] + "</span>" +
+          '<button type="button" class="tax-btn" data-kind="' + kind + '" data-act="rename" data-name="' + esc(k) + '">重命名</button>' +
+          '<button type="button" class="tax-btn danger" data-kind="' + kind + '" data-act="del" data-name="' + esc(k) + '">删除</button>' +
+        "</li>";
+      }).join("");
+    }
+    var catEl = $("#cat-manage-list");
+    var tagEl = $("#tag-manage-list");
+    if (catEl) catEl.innerHTML = rows(cats, "cat");
+    if (tagEl) tagEl.innerHTML = rows(tags, "tag");
+  }
+
+  function updatePostsSequentially(posts, makeRaw, label) {
+    var i = 0;
+    function step() {
+      if (i >= posts.length) return Promise.resolve();
+      var p = posts[i];
+      i++;
+      var newRaw = makeRaw(p);
+      if (newRaw === p.raw) return step();
+      setTaxMsg(label + " " + i + " / " + posts.length + "…", "");
+      return putFile(p.name, newRaw, p.sha, label + "：" + p.title).then(function (res) {
+        p.sha = res.content.sha;
+        p.raw = newRaw;
+        return step();
+      });
+    }
+    return step();
+  }
+
+  function handleTaxAction(kind, act, name) {
+    if (state.saving) return;
+    var isCat = kind === "cat";
+    var label = isCat ? "分类" : "标签";
+    var affected = state.posts.filter(function (p) {
+      return isCat ? (p.category || "未分类") === name : (p.tags || []).indexOf(name) !== -1;
+    });
+    if (!affected.length) return;
+
+    function apply(makeRaw) {
+      state.saving = true;
+      setTaxMsg("正在处理…", "");
+      updatePostsSequentially(affected, makeRaw, act === "rename" ? "更新" + label : "移除" + label)
+        .then(function () { return loadPosts().catch(function () {}); })
+        .then(function () {
+          renderTaxonomy();
+          setTaxMsg("已更新 " + affected.length + " 篇文章", "ok");
+        })
+        .catch(function (err) {
+          setTaxMsg("操作失败：" + friendlyErr(err), "err");
+        })
+        .then(function () { state.saving = false; });
+    }
+
+    if (act === "rename") {
+      var next = window.prompt("把" + label + "「" + name + "」改成：", name);
+      if (next === null) return;
+      next = next.trim();
+      if (!next || next === name) return;
+      if (isCat) {
+        apply(function (p) { return setFrontMatterField(p.raw, "category", next); });
+      } else {
+        apply(function (p) {
+          var out = [];
+          (p.tags || []).forEach(function (t) {
+            var v = t === name ? next : t;
+            if (out.indexOf(v) === -1) out.push(v);
+          });
+          return setFrontMatterField(p.raw, "tags", "[" + out.join(", ") + "]");
+        });
+      }
+    } else {
+      if (!window.confirm(isCat
+        ? "确定删除分类「" + name + "」吗？这些文章会变成「未分类」。"
+        : "确定从所有文章里删除标签 #" + name + " 吗？")) return;
+      if (isCat) {
+        apply(function (p) { return setFrontMatterField(p.raw, "category", ""); });
+      } else {
+        apply(function (p) {
+          var out = (p.tags || []).filter(function (t) { return t !== name; });
+          return setFrontMatterField(p.raw, "tags", out.length ? "[" + out.join(", ") + "]" : "");
+        });
+      }
+    }
+  }
+
+  /* ---------------------------------------------------------
+   * 资料与站点（config.js）
+   * ------------------------------------------------------- */
+  function setSiteMsg(text, cls) {
+    var el = $("#site-msg");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "msg" + (cls ? " " + cls : "");
+  }
+
+  function parseConfigText(text) {
+    var m = /window\.SITE\s*=\s*(\{[\s\S]*\})\s*;?\s*$/.exec(text);
+    if (!m) throw new Error("config.js 格式无法识别");
+    return new Function("return (" + m[1] + ")")();
+  }
+
+  function clone(v) { return JSON.parse(JSON.stringify(v || {})); }
+
+  function loadSiteConfig() {
+    if (state.cfgLoaded) { renderSiteForm(); return Promise.resolve(); }
+    if (state.cfgLoading) return state.cfgLoading;
+    $("#site-loading").hidden = false;
+    $("#site-loading").textContent = "正在读取站点配置…";
+    $("#site-form").hidden = true;
+    state.cfgLoading = gh("/repos/" + OWNER + "/" + REPO + "/contents/config.js?ref=" + BRANCH).then(function (res) {
+      var text = unb64(res.content);
+      var cfg = parseConfigText(text);
+      state.cfg = cfg;
+      state.cfgSha = res.sha;
+      state.cfgLoaded = true;
+      state.social = clone(cfg.social || []);
+      state.sites = clone(cfg.sites || []);
+      state.siteDirty = false;
+      renderSiteForm();
+    }).catch(function (err) {
+      $("#site-loading").hidden = false;
+      $("#site-loading").textContent = "读取配置失败：" + friendlyErr(err);
+    }).then(function () { state.cfgLoading = null; });
+    return state.cfgLoading;
+  }
+
+  function renderSiteForm() {
+    var cfg = state.cfg;
+    if (!cfg) return;
+    $("#site-loading").hidden = true;
+    $("#site-form").hidden = false;
+    $("#s-title").value = cfg.title || "";
+    $("#s-name").value = cfg.name || "";
+    $("#s-bio").value = cfg.bio || "";
+    $("#s-description").value = cfg.description || "";
+    $("#s-footer").value = cfg.footer || "";
+    $("#s-avatar").value = cfg.avatar || "";
+    $("#s-avatar-preview").src = cfg.avatar || "assets/avatar.jpg";
+    renderSocialRows();
+    renderSiteRows();
+  }
+
+  function iconOptions(list, current) {
+    var opts = list.slice();
+    if (current && !opts.some(function (o) { return o[0] === current; })) opts.push([current, current]);
+    return opts.map(function (o) {
+      return '<option value="' + esc(o[0]) + '"' + (o[0] === current ? " selected" : "") + ">" + esc(o[1]) + "</option>";
+    }).join("");
+  }
+
+  function renderSocialRows() {
+    var box = $("#social-rows");
+    if (!box) return;
+    if (!state.social.length) {
+      box.innerHTML = '<div class="rows-empty">还没有社交链接，点右上角「+ 添加」</div>';
+      return;
+    }
+    box.innerHTML = state.social.map(function (s, i) {
+      var isQr = s.type === "qr";
+      return '<div class="row-item" data-idx="' + i + '">' +
+        '<div class="row-top">' +
+          '<input class="row-name" value="' + esc(s.name || "") + '" placeholder="名称（悬停提示 / 弹窗标题）">' +
+          '<select class="row-icon" aria-label="图标">' + iconOptions(SOCIAL_ICONS, s.icon || "link") + "</select>" +
+          '<button type="button" class="icon-btn" data-act="up" title="上移">↑</button>' +
+          '<button type="button" class="icon-btn" data-act="down" title="下移">↓</button>' +
+          '<button type="button" class="icon-btn danger" data-act="del" title="删除">×</button>' +
+        "</div>" +
+        '<div class="row-fields">' +
+          '<select class="row-type" aria-label="类型"><option value="link"' + (!isQr ? " selected" : "") + '>普通链接</option><option value="qr"' + (isQr ? " selected" : "") + ">二维码</option></select>" +
+          (isQr
+            ? '<input class="row-url" value="' + esc(s.qr || "") + '" placeholder="二维码图片路径，如 assets/wx-qr.png">' +
+              '<input class="row-note" value="' + esc(s.note || "") + '" placeholder="二维码说明（可选）">' +
+              '<label class="upload-btn qr-upload"><input type="file" class="row-qr-file" accept="image/*" hidden><span>上传图片</span></label>'
+            : '<input class="row-url" value="' + esc(s.url || "") + '" placeholder="https://... 或 mailto:...">') +
+        "</div>" +
+      "</div>";
+    }).join("");
+  }
+
+  function renderSiteRows() {
+    var box = $("#site-rows");
+    if (!box) return;
+    if (!state.sites.length) {
+      box.innerHTML = '<div class="rows-empty">还没有站点，点右上角「+ 添加」</div>';
+      return;
+    }
+    box.innerHTML = state.sites.map(function (s, i) {
+      return '<div class="row-item" data-idx="' + i + '">' +
+        '<div class="row-top">' +
+          '<input class="row-name" value="' + esc(s.name || "") + '" placeholder="站点名称">' +
+          '<select class="row-icon" aria-label="图标">' + iconOptions(SITE_ICONS, s.icon || "link") + "</select>" +
+          '<button type="button" class="icon-btn" data-act="up" title="上移">↑</button>' +
+          '<button type="button" class="icon-btn" data-act="down" title="下移">↓</button>' +
+          '<button type="button" class="icon-btn danger" data-act="del" title="删除">×</button>' +
+        "</div>" +
+        '<div class="row-fields">' +
+          '<input class="row-url" value="' + esc(s.url || "") + '" placeholder="https://...">' +
+        "</div>" +
+      "</div>";
+    }).join("");
+  }
+
+  function syncSocialRow(item) {
+    var idx = parseInt(item.getAttribute("data-idx"), 10);
+    var s = state.social[idx];
+    if (!s) return;
+    s.name = $(".row-name", item).value;
+    s.icon = $(".row-icon", item).value;
+    var url = $(".row-url", item).value;
+    if (s.type === "qr") {
+      s.qr = url;
+      var noteEl = $(".row-note", item);
+      if (noteEl) s.note = noteEl.value;
+    } else {
+      s.url = url;
+    }
+    state.siteDirty = true;
+  }
+
+  function syncSiteRow(item) {
+    var idx = parseInt(item.getAttribute("data-idx"), 10);
+    var s = state.sites[idx];
+    if (!s) return;
+    s.name = $(".row-name", item).value;
+    s.icon = $(".row-icon", item).value;
+    s.url = $(".row-url", item).value;
+    state.siteDirty = true;
+  }
+
+  function moveRow(arr, idx, act) {
+    var to = act === "up" ? idx - 1 : idx + 1;
+    if (to < 0 || to >= arr.length) return false;
+    var t = arr[idx];
+    arr[idx] = arr[to];
+    arr[to] = t;
+    return true;
+  }
+
+  function uploadImageFile(file, prefix) {
+    if (!file) return Promise.reject(new Error("没有选择图片"));
+    if (!/^image\//.test(file.type)) return Promise.reject(new Error("请选择图片文件"));
+    var ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+    return fileToB64(file).then(function (data) {
+      var path = "assets/" + prefix + "-" + Date.now() + "." + ext;
+      return putPath(path, data, null, "chore: 上传图片 " + path).then(function () { return path; });
+    });
+  }
+
+  function saveConfig() {
+    if (!state.cfg || state.savingSite) return;
+    var badSocial = -1;
+    state.social.forEach(function (s, i) {
+      if (badSocial === -1) {
+        var ok = (s.name || "").trim() && ((s.type === "qr" ? s.qr : s.url) || "").trim();
+        if (!ok) badSocial = i;
+      }
+    });
+    if (badSocial !== -1) { setSiteMsg("社交链接第 " + (badSocial + 1) + " 行还没填完整", "err"); return; }
+    var badSite = -1;
+    state.sites.forEach(function (s, i) {
+      if (badSite === -1 && (!(s.name || "").trim() || !(s.url || "").trim())) badSite = i;
+    });
+    if (badSite !== -1) { setSiteMsg("「我的站点」第 " + (badSite + 1) + " 行还没填完整", "err"); return; }
+
+    var cfg = clone(state.cfg);
+    cfg.title = $("#s-title").value.trim();
+    cfg.name = $("#s-name").value.trim();
+    cfg.avatar = $("#s-avatar").value.trim();
+    cfg.bio = $("#s-bio").value.trim();
+    cfg.description = $("#s-description").value.trim();
+    cfg.footer = $("#s-footer").value.trim();
+    cfg.social = state.social.map(function (s) {
+      if (s.type === "qr") {
+        return { name: s.name.trim(), icon: s.icon || "wechat", type: "qr", qr: (s.qr || "").trim(), note: (s.note || "").trim() };
+      }
+      return { name: s.name.trim(), icon: s.icon || "link", url: (s.url || "").trim() };
+    });
+    cfg.sites = state.sites.map(function (s) {
+      return { name: s.name.trim(), icon: s.icon || "link", url: (s.url || "").trim() };
+    });
+
+    var text = "/* ===========================================================\n" +
+      " * 站点配置 —— 由博客后台生成\n" +
+      " * =========================================================== */\n\n" +
+      "window.SITE = " + JSON.stringify(cfg, null, 2) + ";\n";
+
+    state.savingSite = true;
+    setSiteSaveBusy(true);
+    setSiteMsg("正在保存到 GitHub…", "");
+    putPath("config.js", b64(text), state.cfgSha, "chore: 后台更新站点配置").then(function (res) {
+      state.cfgSha = res.content.sha;
+      state.cfg = cfg;
+      state.siteDirty = false;
+      setSiteMsg("已保存，约 30 秒后站点生效", "ok");
+    }).catch(function (err) {
+      setSiteMsg("保存失败：" + friendlyErr(err), "err");
+    }).then(function () {
+      state.savingSite = false;
+      setSiteSaveBusy(false);
+    });
+  }
+
+  function setSiteSaveBusy(busy) {
+    var btn = $("#site-save-btn");
+    if (!btn) return;
+    btn.disabled = busy;
+    btn.textContent = busy ? "保存中…" : "保存修改";
+  }
+
+  function switchTab(name) {
+    if (state.tab === "site" && name !== "site" && state.siteDirty) {
+      if (!window.confirm("站点修改还没保存，确定离开吗？")) return;
+      // 确认放弃：回到上次保存的配置
+      if (state.cfg) {
+        state.social = clone(state.cfg.social || []);
+        state.sites = clone(state.cfg.sites || []);
+      }
+      state.siteDirty = false;
+    }
+    state.tab = name;
+    $$(".tab-btn").forEach(function (b) {
+      b.classList.toggle("is-active", b.getAttribute("data-tab") === name);
+    });
+    $$(".tab-pane").forEach(function (p) {
+      p.hidden = p.id !== "pane-" + name;
+    });
+    if (name === "taxonomy") renderTaxonomy();
+    if (name === "site") loadSiteConfig();
+  }
+
+  /* ---------------------------------------------------------
    * 视图切换 / 事件
    * ------------------------------------------------------- */
   function showLogin(msg) {
@@ -657,7 +1051,10 @@
         storeToken(token, $("#remember-token").checked);
         showApp();
         setMsg("login-msg", "", "");
-        return loadPosts();
+        return loadPosts().then(function () {
+          if (state.tab === "site") loadSiteConfig();
+          else if (state.tab === "taxonomy") renderTaxonomy();
+        });
       }).catch(function (err) {
         state.token = "";
         setMsg("login-msg", "登录失败：" + friendlyErr(err), "err");
@@ -669,11 +1066,18 @@
 
     $("#logout-btn").addEventListener("click", function () {
       if (!confirmDiscard()) return;
+      if (state.siteDirty && !window.confirm("站点修改还没保存，确定退出吗？")) return;
       clearStoredToken();
       state.token = "";
       state.posts = [];
       state.current = null;
       state.dirty = false;
+      state.cfg = null;
+      state.cfgSha = "";
+      state.cfgLoaded = false;
+      state.siteDirty = false;
+      state.social = [];
+      state.sites = [];
       closeEditor();
       showLogin();
       setMsg("login-msg", "", "");
@@ -718,17 +1122,147 @@
       if (e.target && e.target.id === "f-slug") e.target.dataset.touched = "1";
     });
 
+    // 标签页切换
+    $("#admin-tabs").addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest(".tab-btn");
+      if (b) switchTab(b.getAttribute("data-tab"));
+    });
+
+    // 分类 / 标签操作
+    $("#pane-taxonomy").addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest(".tax-btn");
+      if (!b) return;
+      handleTaxAction(b.getAttribute("data-kind"), b.getAttribute("data-act"), b.getAttribute("data-name"));
+    });
+
+    // 资料与站点
+    ["s-title", "s-name", "s-bio", "s-description", "s-footer", "s-avatar"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("input", function () {
+        state.siteDirty = true;
+        if (id === "s-avatar") $("#s-avatar-preview").src = el.value;
+      });
+    });
+    $("#s-avatar-file").addEventListener("change", function () {
+      var file = this.files && this.files[0];
+      this.value = "";
+      if (!file) return;
+      setSiteMsg("正在上传头像…", "");
+      uploadImageFile(file, "avatar").then(function (path) {
+        $("#s-avatar").value = path;
+        $("#s-avatar-preview").src = path + "?t=" + Date.now();
+        state.siteDirty = true;
+        setSiteMsg("头像已上传，别忘了点保存修改", "ok");
+      }).catch(function (err) {
+        setSiteMsg("上传失败：" + friendlyErr(err), "err");
+      });
+    });
+    $("#add-social").addEventListener("click", function () {
+      state.social.push({ name: "", icon: "link", url: "" });
+      state.siteDirty = true;
+      renderSocialRows();
+      var rows = $$(".row-item", $("#social-rows"));
+      if (rows.length) { var inp = $(".row-name", rows[rows.length - 1]); if (inp) inp.focus(); }
+    });
+    $("#add-site").addEventListener("click", function () {
+      state.sites.push({ name: "", icon: "link", url: "" });
+      state.siteDirty = true;
+      renderSiteRows();
+      var rows = $$(".row-item", $("#site-rows"));
+      if (rows.length) { var inp = $(".row-name", rows[rows.length - 1]); if (inp) inp.focus(); }
+    });
+    $("#site-save-btn").addEventListener("click", saveConfig);
+
+    $("#social-rows").addEventListener("input", function (e) {
+      var item = e.target.closest && e.target.closest(".row-item");
+      if (item) syncSocialRow(item);
+    });
+    $("#social-rows").addEventListener("change", function (e) {
+      var item = e.target.closest && e.target.closest(".row-item");
+      if (!item) return;
+      if (e.target.classList.contains("row-type")) {
+        var idx = parseInt(item.getAttribute("data-idx"), 10);
+        var s = state.social[idx];
+        if (!s) return;
+        syncSocialRow(item);
+        if (e.target.value === "qr") {
+          s.type = "qr";
+          s.qr = s.qr || "assets/wx-qr.png";
+          s.note = s.note || "";
+          delete s.url;
+        } else {
+          delete s.type; delete s.qr; delete s.note;
+          s.url = s.url || "";
+          if (s.icon === "wechat") s.icon = "link";
+        }
+        state.siteDirty = true;
+        renderSocialRows();
+        return;
+      }
+      if (e.target.classList.contains("row-qr-file")) {
+        var file = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+        var idx2 = parseInt(item.getAttribute("data-idx"), 10);
+        setSiteMsg("正在上传二维码图片…", "");
+        uploadImageFile(file, "wx-qr").then(function (path) {
+          var s2 = state.social[idx2];
+          if (s2) { s2.qr = path; state.siteDirty = true; renderSocialRows(); }
+          setSiteMsg("二维码图片已上传，别忘了点保存修改", "ok");
+        }).catch(function (err) {
+          setSiteMsg("上传失败：" + friendlyErr(err), "err");
+        });
+        return;
+      }
+      syncSocialRow(item);
+    });
+    $("#social-rows").addEventListener("click", function (e) {
+      var btn = e.target.closest && e.target.closest(".icon-btn");
+      if (!btn) return;
+      var item = btn.closest(".row-item");
+      var idx = parseInt(item.getAttribute("data-idx"), 10);
+      var act = btn.getAttribute("data-act");
+      if (act === "del") state.social.splice(idx, 1);
+      else if (!moveRow(state.social, idx, act)) return;
+      state.siteDirty = true;
+      renderSocialRows();
+    });
+
+    $("#site-rows").addEventListener("input", function (e) {
+      var item = e.target.closest && e.target.closest(".row-item");
+      if (item) syncSiteRow(item);
+    });
+    $("#site-rows").addEventListener("change", function (e) {
+      var item = e.target.closest && e.target.closest(".row-item");
+      if (item) syncSiteRow(item);
+    });
+    $("#site-rows").addEventListener("click", function (e) {
+      var btn = e.target.closest && e.target.closest(".icon-btn");
+      if (!btn) return;
+      var item = btn.closest(".row-item");
+      var idx = parseInt(item.getAttribute("data-idx"), 10);
+      var act = btn.getAttribute("data-act");
+      if (act === "del") state.sites.splice(idx, 1);
+      else if (!moveRow(state.sites, idx, act)) return;
+      state.siteDirty = true;
+      renderSiteRows();
+    });
+
     document.addEventListener("keydown", function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         if (!$("#editor-form").hidden) {
           e.preventDefault();
           savePost();
+        } else if (!$("#pane-site").hidden && state.cfgLoaded) {
+          e.preventDefault();
+          saveConfig();
         }
       }
     });
 
     window.addEventListener("beforeunload", function (e) {
-      if (state.dirty) {
+      if (state.dirty || state.siteDirty) {
         e.preventDefault();
         e.returnValue = "";
       }
@@ -742,7 +1276,10 @@
     state.token = token;
     verifyToken().then(function () {
       showApp();
-      return loadPosts();
+      return loadPosts().then(function () {
+        if (state.tab === "site") loadSiteConfig();
+        else if (state.tab === "taxonomy") renderTaxonomy();
+      });
     }).catch(function (err) {
       clearStoredToken();
       state.token = "";

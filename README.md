@@ -139,10 +139,11 @@ window.SITE = {
 
 打开 `/admin.html`（如 `https://huuuuu.com/admin.html` 或 `https://httcup.github.io/pro/admin.html`），用 GitHub 令牌登录后可以：
 
-- 新建、编辑、删除文章，也可以直接上传 `.md` 文件
-- 列表里一键置顶 / 取消置顶（写入 front matter 的 `pinned: true`，置顶文章排在列表最前）
-- 把文章存为草稿（`draft: true`，前台不显示）
-- 改动会直接提交到 `httcup/pro` 仓库，GitHub Action 随后重建 `posts/index.json`，约半分钟后前台生效
+- 文章管理：新建、编辑、删除文章，也可以直接上传 `.md` 文件
+- 一键置顶 / 取消置顶（写入 front matter 的 `pinned: true`，置顶文章排在列表最前），支持草稿
+- 分类与标签：查看每个分类/标签的文章数，重命名或删除会批量更新所有相关文章
+- 资料与站点：修改站名、签名、介绍、页脚，上传头像；增删改排序社交链接（微信二维码可换图）；增删改排序「我的站点」
+- 改动会直接提交到 `httcup/pro` 仓库（文章走 `posts/*.md`，站点配置走 `config.js`），GitHub Action 随后重建 `posts/index.json`，约半分钟后前台生效
 
 令牌要求：GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens，仓库只选 `httcup/pro`，权限 `Contents` 设为 Read and write。令牌只保存在你自己浏览器的 localStorage 里，不会提交到仓库。
 
