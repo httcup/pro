@@ -14,6 +14,7 @@
     tags      front matter 的 tags
     summary   front matter 的 summary/description > 正文首段截断
     search    正文纯文本（供前端全文搜索，去掉 Markdown 语法）
+    pinned    front matter 的 pinned 是否置顶（置顶文章排在列表最前）
     minutes   预估阅读时长
 """
 
@@ -120,6 +121,11 @@ def file_date(path):
 
 # ---------------------------------------------------------------- 草稿判断
 FALSE_VALUES = {"false", "no", "0", "off", "n", "否", "不是"}
+TRUE_VALUES = {"true", "yes", "1", "on", "y", "是"}
+
+
+def is_flag(value):
+    return str(value or "").strip().lower() in TRUE_VALUES
 
 
 def is_draft(value, filename=""):
@@ -203,6 +209,7 @@ def build_post(path):
         "summary": summary,
         # 正文纯文本：标题/摘要/分类/标签之外，让正文里的任意一句话也能被搜到
         "search": plain_text(body)[:SEARCH_LIMIT],
+        "pinned": is_flag(meta.get("pinned")),
         "minutes": reading_minutes(body),
     }
 
@@ -230,6 +237,8 @@ def main():
             posts.append(post)
 
     posts.sort(key=lambda p: (p["date"], p["title"]), reverse=True)
+    # 置顶文章排最前；稳定排序保持置顶组/普通组内仍按日期倒序
+    posts.sort(key=lambda p: not p["pinned"])
 
     core = {
         "count": len(posts),

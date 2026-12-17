@@ -22,10 +22,13 @@ python3 -m http.server 8000
 ├── index.html                 # 首页：文章列表 + 侧栏
 ├── post.html                  # 文章详情（?p=文件名）
 ├── archive.html               # 个人归档（按年份，侧栏不放入口，直接访问 /archive.html）
+├── admin.html                 # 后台：上传 / 编辑 / 置顶文章（/admin.html）
 ├── config.js                  # ← 名字、头像、社交链接、导航都在这改
 ├── assets/
 │   ├── style.css              # 全部样式（含深色模式）
 │   ├── app.js                 # 列表渲染 / 筛选 / Markdown 渲染
+│   ├── admin.css              # 后台样式
+│   ├── admin.js               # 后台逻辑（GitHub API）
 │   ├── marked.min.js          # Markdown 解析库（本地，无 CDN 依赖）
 │   ├── qrcode.js              # 分享二维码生成（本地）
 │   ├── html2canvas.min.js     # 分享「保存长图」（本地）
@@ -131,6 +134,17 @@ window.SITE = {
 新建项目 → 连接这个仓库 → 框架预设选 `None` → 构建命令留空 → 输出目录 `/`。
 
 两种方式都不需要构建步骤，推上去就是最新版本。
+
+## 后台管理
+
+打开 `/admin.html`（如 `https://huuuuu.com/admin.html` 或 `https://httcup.github.io/pro/admin.html`），用 GitHub 令牌登录后可以：
+
+- 新建、编辑、删除文章，也可以直接上传 `.md` 文件
+- 列表里一键置顶 / 取消置顶（写入 front matter 的 `pinned: true`，置顶文章排在列表最前）
+- 把文章存为草稿（`draft: true`，前台不显示）
+- 改动会直接提交到 `httcup/pro` 仓库，GitHub Action 随后重建 `posts/index.json`，约半分钟后前台生效
+
+令牌要求：GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens，仓库只选 `httcup/pro`，权限 `Contents` 设为 Read and write。令牌只保存在你自己浏览器的 localStorage 里，不会提交到仓库。
 
 ## 一点说明
 

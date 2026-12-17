@@ -349,7 +349,7 @@
     return '<li class="post-item" style="animation-delay:' + Math.min(i * 32, 320) + 'ms">' +
       '<a class="post-link" href="post.html?p=' + encodeSlug(p.slug) + '">' +
         '<div class="post-body">' +
-          '<h3 class="post-title">' + esc(p.title) + "</h3>" +
+          '<h3 class="post-title">' + (p.pinned ? '<span class="pin-pill">置顶</span>' : "") + esc(p.title) + "</h3>" +
           (p.summary ? '<p class="post-summary">' + esc(p.summary) + "</p>" : "") +
           '<div class="post-meta">' +
             '<time datetime="' + esc(p.date) + '">' + fmtDate(p.date) + "</time>" +
@@ -764,7 +764,8 @@
   function renderPostNav(slug) {
     var nav = $("#post-nav");
     if (!nav || !DATA) return;
-    var posts = DATA.posts;
+    // 上一篇/下一篇按日期走，不受置顶排序影响
+    var posts = DATA.posts.slice().sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); });
     var i = -1;
     posts.forEach(function (p, idx) { if (p.slug === slug) i = idx; });
     if (i < 0) { nav.hidden = true; return; }
@@ -810,7 +811,7 @@
           var rows = groups[y].map(function (p) {
             return '<a class="archive-row" href="post.html?p=' + encodeSlug(p.slug) + '">' +
               "<time>" + esc((p.date || "").slice(5)) + "</time>" +
-              '<span class="t">' + esc(p.title) + "</span>" +
+              '<span class="t">' + (p.pinned ? '<span class="pin-pill">置顶</span>' : "") + esc(p.title) + "</span>" +
               (p.category ? '<span class="c">' + esc(p.category) + "</span>" : "") +
               "</a>";
           }).join("");

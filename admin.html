@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>博客后台 · 小胡小胡</title>
+<link rel="icon" href="assets/favicon.png?v=2" type="image/png">
+<link rel="shortcut icon" href="favicon.ico">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/admin.css">
+<script>try{var t=localStorage.getItem("blog-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+</head>
+<body data-page="admin">
+  <div class="admin-wrap">
+    <header class="admin-top">
+      <div class="admin-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1>博客后台</h1>
+          <p>上传、编辑、置顶文章</p>
+        </div>
+      </div>
+      <div class="admin-top-actions">
+        <a class="admin-link" href="index.html" target="_blank" rel="noopener">查看博客 ↗</a>
+        <button type="button" class="ghost-btn" id="logout-btn" hidden>退出</button>
+      </div>
+    </header>
+
+    <!-- 登录 -->
+    <section class="admin-card login-card" id="login-view">
+      <h2>连接 GitHub</h2>
+      <p class="login-desc">输入 GitHub 令牌后即可管理 <code>httcup/pro</code> 仓库里的文章。令牌只保存在这台设备的浏览器里，不会上传到别处。</p>
+      <form id="login-form">
+        <label class="field">
+          <span>GitHub Token</span>
+          <input type="password" id="token-input" placeholder="github_pat_... 或 ghp_..." autocomplete="off" spellcheck="false">
+        </label>
+        <label class="check"><input type="checkbox" id="remember-token" checked> 在这台设备上记住</label>
+        <button type="submit" class="primary-btn" id="login-btn">登录后台</button>
+        <p class="login-hint">需要 Fine-grained token：仓库选 <b>httcup/pro</b>，权限 <b>Contents → Read and write</b>。生成地址：GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens。</p>
+        <div class="msg" id="login-msg"></div>
+      </form>
+    </section>
+
+    <!-- 主界面 -->
+    <section id="app-view" hidden>
+      <div class="admin-layout">
+        <aside class="admin-card side-panel">
+          <div class="side-tools">
+            <input type="search" id="list-search" placeholder="搜索标题…" autocomplete="off">
+            <button type="button" class="primary-btn small" id="new-btn">+ 新建</button>
+          </div>
+          <div class="side-meta"><span id="list-count"></span><button type="button" class="text-btn" id="refresh-btn">刷新</button></div>
+          <ul class="admin-list" id="post-list"></ul>
+        </aside>
+
+        <main class="admin-card editor-panel">
+          <div class="empty-state" id="empty-state">
+            <div class="empty-icon">✎</div>
+            <p>选择左侧文章进行编辑，<br>或点「新建」写一篇新文章。</p>
+          </div>
+
+          <form id="editor-form" hidden>
+            <div class="editor-head">
+              <h2 id="editor-heading">新建文章</h2>
+              <div class="editor-btns">
+                <span class="msg" id="save-msg"></span>
+                <button type="button" class="ghost-btn danger" id="delete-btn" hidden>删除</button>
+                <button type="submit" class="primary-btn" id="save-btn">保存</button>
+              </div>
+            </div>
+
+            <div class="editor-grid">
+              <label class="field span-2">
+                <span>标题</span>
+                <input type="text" id="f-title" required placeholder="文章标题">
+              </label>
+              <label class="field">
+                <span>日期</span>
+                <input type="date" id="f-date" required>
+              </label>
+              <label class="field">
+                <span>分类</span>
+                <input type="text" id="f-category" list="cat-list" placeholder="比如：读书笔记">
+              </label>
+              <label class="field">
+                <span>链接标识（slug）</span>
+                <input type="text" id="f-slug" placeholder="留空自动生成">
+              </label>
+              <label class="field">
+                <span>标签（逗号分隔）</span>
+                <input type="text" id="f-tags" placeholder="有意思, 消费">
+              </label>
+              <label class="field span-2">
+                <span>摘要 <em>留空自动取正文首段</em></span>
+                <textarea id="f-summary" rows="2" placeholder="列表页展示的简短介绍"></textarea>
+              </label>
+            </div>
+
+            <div class="editor-flags">
+              <label class="check"><input type="checkbox" id="f-pinned"> 置顶到列表最前</label>
+              <label class="check"><input type="checkbox" id="f-draft"> 存为草稿（前台不显示）</label>
+              <label class="upload-btn">
+                <input type="file" id="file-input" accept=".md,.markdown,.txt" hidden>
+                <span>上传 .md 文件</span>
+              </label>
+            </div>
+
+            <label class="field body-field">
+              <span>正文（Markdown）</span>
+              <textarea id="f-content" class="md-editor" spellcheck="false" placeholder="在这里写正文，支持 Markdown 语法…"></textarea>
+            </label>
+
+            <div class="editor-foot">
+              <span id="word-count"></span>
+              <span class="kbd-tip">按 ⌘/Ctrl + S 保存</span>
+            </div>
+          </form>
+        </main>
+      </div>
+      <datalist id="cat-list"></datalist>
+    </section>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="assets/admin.js"></script>
+</body>
+</html>
