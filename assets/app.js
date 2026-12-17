@@ -523,6 +523,18 @@
     return Math.max(1, Math.round(cjk / 400 + words / 220));
   }
 
+  // 正文字数：去掉 Markdown 标记和空白后统计字符数
+  function wordCount(text) {
+    var plain = String(text || "")
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/[`*_>~#|]/g, " ")
+      .replace(/\s+/g, "");
+    return plain.length;
+  }
+
   function fixContent(root) {
     $$("table", root).forEach(function (table) {
       var parent = table.parentNode;
@@ -592,6 +604,7 @@
             (category ? '<span class="cat-pill">' + esc(category) + "</span>" : "") +
             tags.map(function (t) { return '<span class="tag">#' + esc(t) + "</span>"; }).join("") +
             "<span>约 " + readingTime(body) + " 分钟</span>" +
+            "<span>全文 " + wordCount(body) + " 字</span>" +
             '<button type="button" class="share-btn" id="share-btn" title="分享这篇文章">' +
               ICONS.share + "<span>分享</span></button>";
         }
