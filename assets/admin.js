@@ -19,6 +19,9 @@
     dirty: false,
     saving: false,
     loading: false,
+    selected: {},
+    visibleSlugs: [],
+    batchBusy: false,
     tab: "posts",
     cfg: null,
     cfgSha: "",
@@ -371,6 +374,10 @@
       })
       .then(function (posts) {
         state.posts = sortPosts(posts);
+        // 已经不在仓库里的文章从勾选集合里清掉
+        var exist = {};
+        state.posts.forEach(function (p) { exist[p.slug] = true; });
+        Object.keys(state.selected).forEach(function (k) { if (!exist[k]) delete state.selected[k]; });
         state.loading = false;
         renderCategoryOptions();
         renderList();
@@ -389,7 +396,9 @@
   }
 
   function postItemHTML(p, cur) {
-    return '<li class="admin-item' + (p.slug === cur ? " is-active" : "") + '" data-slug="' + esc(p.slug) + '">' +
+    var checked = !!state.selected[p.slug];
+    return '<li class="admin-item' + (p.slug === cur ? " is-active" : "") + (checked ? " is-selected" : "") + '" data-slug="' + esc(p.slug) + '">' +
+      '<input type="checkbox" class="item-check" data-check="' + esc(p.slug) + '"' + (checked ? " checked" : "") + ' title="选择这篇文章" aria-label="选择文章">' +
       '<div class="item-title"><span>' + esc(p.title) + "</span>" +
         '<button type="button" class="pin-btn' + (p.pinned ? " on" : "") + '" data-pin="' + esc(p.slug) + '" title="' +
           (p.pinned ? "取消置顶" : "置顶这篇文章") + '">' + (p.pinned ? "已置顶" : "置顶") + "</button></div>" +
@@ -408,11 +417,13 @@
       if (!q) return true;
       return p.title.toLowerCase().indexOf(q) !== -1 || p.slug.toLowerCase().indexOf(q) !== -1;
     });
+    state.visibleSlugs = items.map(function (p) { return p.slug; });
     $("#list-count").textContent = items.length === state.posts.length
       ? "共 " + state.posts.length + " 篇"
       : items.length + " / " + state.posts.length + " 篇";
     if (!items.length) {
       list.innerHTML = '<li class="list-empty">没有匹配的文章</li>';
+      updateBatchBar();
       return;
     }
 
@@ -446,6 +457,140 @@
           groups[c].map(function (p) { return postItemHTML(p, cur); }).join("") +
         "</ul></li>";
     }).join("");
+    updateBatchBar();
+  }
+
+  /* ---------------------------------------------------------
+   * 批量操作（置顶 / 存为草稿 / 删除）
+   * ------------------------------------------------------- */
+  function updateBatchBar() {
+    var visible = state.visibleSlugs || [];
+    var total = 0;
+    var visSel = 0;
+    state.posts.forEach(function (p) { if (state.selected[p.slug]) total++; });
+    visible.forEach(function (slug) { if (state.selected[slug]) visSel++; });
+    var countEl = $("#batch-count");
+    if (countEl) countEl.textContent = "已选 " + total + " 篇";
+    var all = $("#batch-all");
+    if (all) {
+      all.disabled = !visible.length || state.batchBusy;
+      all.checked = visible.length > 0 && visSel === visible.length;
+      all.indeterminate = visSel > 0 && visSel < visible.length;
+    }
+    var clear = $("#batch-clear");
+    if (clear) clear.hidden = !total;
+    ["batch-pin", "batch-draft", "batch-delete"].forEach(function (id) {
+      var btn = document.getElementById(id);
+      if (btn) btn.disabled = !total || state.batchBusy;
+    });
+  }
+
+  function selectedPosts() {
+    return state.posts.filter(function (p) { return !!state.selected[p.slug]; });
+  }
+
+  function blockedByDirtyEditor(list) {
+    if (!state.dirty || !state.current || state.current.mode !== "edit") return false;
+    return list.some(function (p) { return p.slug === state.current.slug; });
+  }
+
+  function batchSetFlag(kind) {
+    if (state.batchBusy) return;
+    var list = selectedPosts();
+    if (!list.length) return;
+    if (blockedByDirtyEditor(list)) {
+      window.alert("选中的文章里包含当前正在编辑且有未保存修改的文章，请先保存或取消勾选后再试。");
+      return;
+    }
+    var key = kind === "pin" ? "pinned" : "draft";
+    var targets = list.filter(function (p) { return !p[key]; });
+    if (!targets.length) {
+      window.alert(kind === "pin" ? "选中的文章都已经置顶了。" : "选中的文章都已经存为草稿了。");
+      return;
+    }
+    var verb = kind === "pin" ? "置顶" : "存为草稿";
+    var failed = [];
+    state.batchBusy = true;
+    updateBatchBar();
+    mapLimit(targets, 3, function (p) {
+      var newRaw = setFrontMatterField(p.raw, key, "true");
+      return putFile(p.name, newRaw, p.sha, verb + "文章" + bookName(p.title)).then(function (res) {
+        p.raw = newRaw;
+        p[key] = true;
+        p.sha = res.content.sha;
+      }).catch(function (err) {
+        failed.push({ title: p.title, err: friendlyErr(err) });
+      });
+    }).then(function () {
+      state.selected = {};
+      state.batchBusy = false;
+      return loadPosts().then(function () {
+        if (state.current && state.current.mode === "edit") {
+          var saved = state.posts.filter(function (x) { return x.slug === state.current.slug; })[0];
+          if (saved) {
+            state.current.sha = saved.sha;
+            if (!state.dirty) fillEditor(saved);
+          }
+        }
+      }).catch(function () {});
+    }).then(function () {
+      updateBatchBar();
+      if (failed.length) {
+        var ok = targets.length - failed.length;
+        window.alert("批量" + verb + "完成：成功 " + ok + " 篇，失败 " + failed.length + " 篇。\n" +
+          failed.slice(0, 5).map(function (f) { return "《" + f.title + "》：" + f.err; }).join("\n"));
+      }
+    });
+  }
+
+  // 删除前连续三次确认，任何一次取消都不会删
+  function confirmDeleteThree(count, titles) {
+    var what = count === 1 ? "《" + titles[0] + "》" : "选中的 " + count + " 篇文章";
+    if (!window.confirm("删除提醒（1/3）：确定要删除" + what + "吗？")) return false;
+    if (!window.confirm("删除提醒（2/3）：删除后会从 GitHub 仓库永久移除，确定继续吗？")) return false;
+    if (!window.confirm("删除提醒（3/3）：最后确认一次，删除后无法恢复，真的要删除" + what + "吗？")) return false;
+    return true;
+  }
+
+  function batchDelete() {
+    if (state.batchBusy) return;
+    var list = selectedPosts();
+    if (!list.length) return;
+    if (blockedByDirtyEditor(list)) {
+      window.alert("选中的文章里包含当前正在编辑且有未保存修改的文章，请先保存或取消勾选后再试。");
+      return;
+    }
+    var titles = list.map(function (p) { return p.title || p.slug; });
+    if (!confirmDeleteThree(list.length, titles)) return;
+    var failed = [];
+    state.batchBusy = true;
+    updateBatchBar();
+    mapLimit(list, 3, function (p) {
+      return deleteFile(p.name, p.sha, "删除文章" + bookName(p.title)).catch(function (err) {
+        failed.push({ slug: p.slug, title: p.title, err: friendlyErr(err) });
+      });
+    }).then(function () {
+      var deleted = list.filter(function (p) { return !failed.some(function (f) { return f.slug === p.slug; }); });
+      state.batchBusy = false;
+      state.selected = {};
+      if (state.current && state.current.mode === "edit") {
+        var gone = deleted.some(function (p) { return p.slug === state.current.slug; });
+        if (gone && !state.dirty) {
+          state.current = null;
+          closeEditor();
+        }
+      }
+      return loadPosts().catch(function () {});
+    }).then(function () {
+      updateBatchBar();
+      if (failed.length) {
+        var ok = list.length - failed.length;
+        window.alert("批量删除完成：成功 " + ok + " 篇，失败 " + failed.length + " 篇。\n" +
+          failed.slice(0, 5).map(function (f) { return "《" + f.title + "》：" + f.err; }).join("\n"));
+      } else if (list.length) {
+        setMsg("save-msg", "已删除 " + list.length + " 篇文章", "ok");
+      }
+    });
   }
 
   function updateActiveItem() {
@@ -626,8 +771,9 @@
   function deletePost() {
     if (!state.current || state.current.mode !== "edit") return;
     var title = $("#f-title").value.trim() || state.current.slug;
-    if (!window.confirm("确定删除" + bookName(title) + "吗？删除后无法恢复。")) return;
+    if (!confirmDeleteThree(1, [title])) return;
     var slug = state.current.slug;
+    delete state.selected[slug];
     var sha = state.current.sha;
     state.saving = true;
     setBusy(true);
@@ -1137,6 +1283,16 @@
     $("#list-search").addEventListener("input", renderList);
 
     $("#post-list").addEventListener("click", function (e) {
+      var check = e.target.closest && e.target.closest(".item-check");
+      if (check) {
+        e.stopPropagation();
+        var slug = check.getAttribute("data-check");
+        if (check.checked) state.selected[slug] = true; else delete state.selected[slug];
+        var li = check.closest(".admin-item");
+        if (li) li.classList.toggle("is-selected", check.checked);
+        updateBatchBar();
+        return;
+      }
       var toggle = e.target.closest && e.target.closest(".cat-toggle");
       if (toggle) {
         // 搜索时强制展开，不记录折叠状态
@@ -1159,6 +1315,21 @@
       var item = e.target.closest && e.target.closest(".admin-item");
       if (item) openPost(item.getAttribute("data-slug"));
     });
+
+    $("#batch-all").addEventListener("change", function () {
+      var on = this.checked;
+      (state.visibleSlugs || []).forEach(function (slug) {
+        if (on) state.selected[slug] = true; else delete state.selected[slug];
+      });
+      renderList();
+    });
+    $("#batch-clear").addEventListener("click", function () {
+      state.selected = {};
+      renderList();
+    });
+    $("#batch-pin").addEventListener("click", function () { batchSetFlag("pin"); });
+    $("#batch-draft").addEventListener("click", function () { batchSetFlag("draft"); });
+    $("#batch-delete").addEventListener("click", batchDelete);
 
     $("#editor-form").addEventListener("submit", savePost);
     $("#delete-btn").addEventListener("click", deletePost);

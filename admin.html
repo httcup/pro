@@ -59,6 +59,18 @@
             <button type="button" class="primary-btn small" id="new-btn">+ 新建</button>
           </div>
           <div class="side-meta"><span id="list-count"></span><button type="button" class="text-btn" id="refresh-btn">刷新</button></div>
+          <div class="batch-bar" id="batch-bar">
+            <div class="batch-row">
+              <label class="batch-all-label"><input type="checkbox" id="batch-all"><span>全选</span></label>
+              <span class="batch-count" id="batch-count">已选 0 篇</span>
+              <button type="button" class="text-btn" id="batch-clear" hidden>取消选择</button>
+            </div>
+            <div class="batch-actions">
+              <button type="button" class="batch-btn" id="batch-pin" disabled>批量置顶</button>
+              <button type="button" class="batch-btn" id="batch-draft" disabled>存为草稿</button>
+              <button type="button" class="batch-btn danger" id="batch-delete" disabled>批量删除</button>
+            </div>
+          </div>
           <ul class="admin-list" id="post-list"></ul>
         </aside>
 
