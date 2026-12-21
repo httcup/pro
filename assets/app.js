@@ -983,10 +983,12 @@
         pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
     }
     function buildMessage(body, contactVal, date) {
+      var siteUrl = location.origin + location.pathname.replace(/[^/]*$/, "");
       return "📮 新投稿\n" +
         "内容：" + body + "\n" +
         "联系方式：" + (contactVal || "未填写") + "\n" +
-        "发送时间：" + formatTime(date);
+        "发送时间：" + formatTime(date) + "\n" +
+        "网站：" + siteUrl;
     }
     var BASE_BYTES = byteLength(buildMessage("", "", new Date(2020, 0, 1, 0, 0, 0)));
     var LIMIT_BYTES = MAX_BYTES - BASE_BYTES;
