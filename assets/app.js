@@ -61,6 +61,8 @@
     toc:
       '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.6" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.6" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.6" cy="18" r="1" fill="currentColor" stroke="none"/></svg>',
     message:
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.2 8.2 0 0 1-11.9 7.3L3.5 20l1.3-4.7A8.2 8.2 0 1 1 20.5 11.5z"/><path d="M8.5 10.5h7M8.5 14h4.2"/></svg>',
+    send:
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3.5 10.2 14.3"/><path d="M21 3.5l-6.4 17-4.4-6.2-6.2-4.4L21 3.5z"/></svg>',
     share:
       '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="19" r="2.4"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/></svg>',
@@ -954,7 +956,7 @@
           '<div class="msg-meta"><span id="msg-hint">按 Ctrl + Enter 发送</span><span class="msg-count" id="msg-count">0 / 0</span></div>' +
         "</div>" +
         '<input class="msg-contact" id="msg-contact" type="text" maxlength="100" placeholder="联系方式（手机号 / 微信号 / 邮箱，选填）" autocomplete="off" spellcheck="false">' +
-        '<button type="button" class="msg-send" id="msg-send" disabled>' + ICONS.message + "<span>发送</span></button>" +
+        '<button type="button" class="msg-send" id="msg-send" disabled>' + ICONS.send + "<span>发送</span></button>" +
         '<p class="msg-status" id="msg-status" role="status" aria-live="polite"></p>' +
         '<button type="button" class="modal-close" data-msg-close aria-label="关闭">' + ICONS.close + "</button>" +
       "</div>";
