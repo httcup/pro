@@ -419,9 +419,45 @@
 
     if (!posts.length) {
       list.innerHTML = '<li class="state">没有找到匹配的文章。<br>换个关键词，或清除分类/标签筛选看看。</li>';
-    } else {
-      list.innerHTML = posts.map(postItemHTML).join("");
+      return;
     }
+
+    // 首页「全部文章」：置顶单独一组；其余按分类分组，每组只显示最新 3 篇（置顶不计入）
+    if (!cur.cat && !cur.tag && !cur.q) {
+      var groups = [];
+      var pinned = posts.filter(function (p) { return p.pinned; });
+      if (pinned.length) {
+        groups.push(
+          '<li class="post-group is-pinned">' +
+            '<div class="post-group-head"><span class="post-group-title">置顶</span>' +
+              '<span class="post-group-count">' + pinned.length + ' 篇</span></div>' +
+            '<ul class="post-items">' + pinned.map(postItemHTML).join("") + "</ul>" +
+          "</li>"
+        );
+      }
+      var cats = (DATA.categories && DATA.categories.length) ? DATA.categories : [];
+      cats.forEach(function (c) {
+        var all = posts.filter(function (p) { return (p.category || "未分类") === c.name; });
+        var rest = all.filter(function (p) { return !p.pinned; });
+        if (!rest.length) return; // 只有置顶文章的组不再重复显示
+        var shown = rest.slice(0, 3);
+        var href = "index.html#cat=" + encodeURIComponent(c.name);
+        groups.push(
+          '<li class="post-group">' +
+            '<div class="post-group-head">' +
+              '<a class="post-group-title" href="' + href + '">' + esc(c.name) + "</a>" +
+              '<span class="post-group-count">共 ' + all.length + " 篇</span>" +
+              (all.length > shown.length ? '<a class="post-group-more" href="' + href + '">查看全部 →</a>' : "") +
+            "</div>" +
+            '<ul class="post-items">' + shown.map(postItemHTML).join("") + "</ul>" +
+          "</li>"
+        );
+      });
+      list.innerHTML = groups.join("");
+      return;
+    }
+
+    list.innerHTML = posts.map(postItemHTML).join("");
   }
 
   function initSearch() {
