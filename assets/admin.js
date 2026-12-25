@@ -1031,6 +1031,15 @@
     }).join("");
   }
 
+  function customIconRow(s) {
+    var url = String(s.iconUrl || "").trim();
+    return '<div class="row-fields icon-row">' +
+      '<input class="row-icon-url" value="' + esc(url) + '" placeholder="自定义图标图片地址（可选，留空用上面的内置图标）">' +
+      '<img class="icon-preview" src="' + esc(url) + '" alt=""' + (url ? "" : " hidden") + ">" +
+      '<label class="upload-btn icon-upload"><input type="file" class="row-icon-file" accept="image/*" hidden><span>上传图标</span></label>' +
+    "</div>";
+  }
+
   function renderSocialRows() {
     var box = $("#social-rows");
     if (!box) return;
@@ -1056,6 +1065,7 @@
               '<label class="upload-btn qr-upload"><input type="file" class="row-qr-file" accept="image/*" hidden><span>上传图片</span></label>'
             : '<input class="row-url" value="' + esc(s.url || "") + '" placeholder="https://... 或 mailto:...">') +
         "</div>" +
+        customIconRow(s) +
       "</div>";
     }).join("");
   }
@@ -1079,8 +1089,20 @@
         '<div class="row-fields">' +
           '<input class="row-url" value="' + esc(s.url || "") + '" placeholder="https://...">' +
         "</div>" +
+        customIconRow(s) +
       "</div>";
     }).join("");
+  }
+
+  function syncIconUrl(item, s) {
+    var input = $(".row-icon-url", item);
+    if (!input) return;
+    s.iconUrl = input.value.trim();
+    var prev = $(".icon-preview", item);
+    if (prev) {
+      if (s.iconUrl) { prev.src = s.iconUrl; prev.hidden = false; }
+      else { prev.removeAttribute("src"); prev.hidden = true; }
+    }
   }
 
   function syncSocialRow(item) {
@@ -1089,6 +1111,7 @@
     if (!s) return;
     s.name = $(".row-name", item).value;
     s.icon = $(".row-icon", item).value;
+    syncIconUrl(item, s);
     var url = $(".row-url", item).value;
     if (s.type === "qr") {
       s.qr = url;
@@ -1106,6 +1129,7 @@
     if (!s) return;
     s.name = $(".row-name", item).value;
     s.icon = $(".row-icon", item).value;
+    syncIconUrl(item, s);
     s.url = $(".row-url", item).value;
     state.siteDirty = true;
   }
@@ -1153,13 +1177,21 @@
     cfg.description = $("#s-description").value.trim();
     cfg.footer = $("#s-footer").value.trim();
     cfg.social = state.social.map(function (s) {
+      var iconUrl = (s.iconUrl || "").trim();
       if (s.type === "qr") {
-        return { name: s.name.trim(), icon: s.icon || "wechat", type: "qr", qr: (s.qr || "").trim(), note: (s.note || "").trim() };
+        var qrOut = { name: s.name.trim(), icon: s.icon || "wechat", type: "qr", qr: (s.qr || "").trim(), note: (s.note || "").trim() };
+        if (iconUrl) qrOut.iconUrl = iconUrl;
+        return qrOut;
       }
-      return { name: s.name.trim(), icon: s.icon || "link", url: (s.url || "").trim() };
+      var out = { name: s.name.trim(), icon: s.icon || "link", url: (s.url || "").trim() };
+      if (iconUrl) out.iconUrl = iconUrl;
+      return out;
     });
     cfg.sites = state.sites.map(function (s) {
-      return { name: s.name.trim(), icon: s.icon || "link", url: (s.url || "").trim() };
+      var out = { name: s.name.trim(), icon: s.icon || "link", url: (s.url || "").trim() };
+      var iconUrl = (s.iconUrl || "").trim();
+      if (iconUrl) out.iconUrl = iconUrl;
+      return out;
     });
 
     var text = "/* ===========================================================\n" +
@@ -1430,6 +1462,22 @@
         renderSocialRows();
         return;
       }
+      if (e.target.classList.contains("row-icon-file")) {
+        var iconFile = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!iconFile) return;
+        syncSocialRow(item);
+        var iconIdx = parseInt(item.getAttribute("data-idx"), 10);
+        setSiteMsg("正在上传图标…", "");
+        uploadImageFile(iconFile, "icon").then(function (path) {
+          var s3 = state.social[iconIdx];
+          if (s3) { s3.iconUrl = path; state.siteDirty = true; renderSocialRows(); }
+          setSiteMsg("图标已上传，别忘了点保存修改", "ok");
+        }).catch(function (err) {
+          setSiteMsg("上传失败：" + friendlyErr(err), "err");
+        });
+        return;
+      }
       if (e.target.classList.contains("row-qr-file")) {
         var file = e.target.files && e.target.files[0];
         e.target.value = "";
@@ -1465,7 +1513,24 @@
     });
     $("#site-rows").addEventListener("change", function (e) {
       var item = e.target.closest && e.target.closest(".row-item");
-      if (item) syncSiteRow(item);
+      if (!item) return;
+      if (e.target.classList.contains("row-icon-file")) {
+        var iconFile = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!iconFile) return;
+        syncSiteRow(item);
+        var iconIdx = parseInt(item.getAttribute("data-idx"), 10);
+        setSiteMsg("正在上传图标…", "");
+        uploadImageFile(iconFile, "icon").then(function (path) {
+          var s = state.sites[iconIdx];
+          if (s) { s.iconUrl = path; state.siteDirty = true; renderSiteRows(); }
+          setSiteMsg("图标已上传，别忘了点保存修改", "ok");
+        }).catch(function (err) {
+          setSiteMsg("上传失败：" + friendlyErr(err), "err");
+        });
+        return;
+      }
+      syncSiteRow(item);
     });
     $("#site-rows").addEventListener("click", function (e) {
       var btn = e.target.closest && e.target.closest(".icon-btn");

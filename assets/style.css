@@ -186,6 +186,13 @@ button { font: inherit; }
   border-color: var(--accent);
   transform: translateY(-1px);
 }
+.social-icon .custom-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  object-fit: cover;
+  border-radius: 4px;
+}
 
 .site-name {
   font-family: var(--serif);
@@ -592,6 +599,13 @@ body.toc-open { overflow: hidden; }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.sites-grid a .custom-icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  object-fit: cover;
+  border-radius: 3px;
 }
 .sites-grid li:last-child { grid-column: 1 / -1; }
 

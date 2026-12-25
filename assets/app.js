@@ -173,10 +173,17 @@
     "</section>";
   }
 
+  // 图标：配置了自定义图片地址（iconUrl）时优先显示图片，否则用内置 SVG
+  function iconHTML(s, fallback) {
+    var url = String((s && s.iconUrl) || "").trim();
+    if (url) return '<img class="custom-icon" src="' + esc(url) + '" alt="" loading="lazy">';
+    return ICONS[s && s.icon] || ICONS[fallback || "link"];
+  }
+
   // 资料卡底部的一排图标，只留图标不带文字；微信仍用原来的二维码弹层
   function socialIcons() {
     var items = (SITE.social || []).map(function (s) {
-      var icon = ICONS[s.icon] || ICONS.link;
+      var icon = iconHTML(s, "link");
       if (s.type === "qr") {
         return '<button type="button" class="social-icon" title="' + esc(s.name) + '" aria-label="' + esc(s.name) +
           '" data-qr="' + esc(s.qr) + '" data-qr-name="' + esc(s.name) +
@@ -195,7 +202,7 @@
   function sitesCard() {
     if (!SITE.sites || !SITE.sites.length) return "";
     var items = SITE.sites.map(function (s) {
-      var icon = ICONS[s.icon] || ICONS.link;
+      var icon = iconHTML(s, "link");
       return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + icon +
         "<span>" + esc(s.name) + "</span></a></li>";
     }).join("");

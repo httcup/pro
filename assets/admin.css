@@ -613,6 +613,18 @@ body[data-page="admin"] {
 
 .row-fields select { width: 104px; flex: none; }
 .row-fields .qr-upload { flex: none; height: 30px; margin-left: 0; padding: 0 9px; }
+.row-fields.icon-row { align-items: center; }
+.row-fields.icon-row .row-icon-url { flex: 1; }
+.icon-preview {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+.row-fields .icon-upload { flex: none; height: 30px; margin-left: 0; padding: 0 9px; }
 
 /* 文章列表：按分类折叠 */
 .cat-group { margin-bottom: 2px; }
