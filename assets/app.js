@@ -193,9 +193,9 @@
       return '<a class="social-icon" href="' + esc(s.url) + '"' + ext +
         ' title="' + esc(s.name) + '" aria-label="' + esc(s.name) + '">' + icon + "</a>";
     }).join("");
-    // 「发送信息」入口：直接跳转到投稿 / 留言页
-    var msgBtn = '<a class="social-icon" id="msg-open" href="https://tg.139t.cn/" target="_blank" rel="noopener" title="发送信息 / 投稿留言" aria-label="发送信息">' +
-      ICONS.message + "</a>";
+    // 「发送信息」入口：点开卡片弹窗，直接发到站主的消息 webhook
+    var msgBtn = '<button type="button" class="social-icon" id="msg-open" data-msg-open title="发送信息" aria-label="发送信息">' +
+      ICONS.message + "</button>";
     return '<div class="profile-social">' + items + msgBtn + "</div>";
   }
 
@@ -935,6 +935,208 @@
     });
   }
 
+  /* ---------------------------------------------------------
+   * 发送信息弹窗
+   * 与 support 仓库同一条企业微信群机器人 Webhook、同一套格式与限流
+   * ------------------------------------------------------- */
+  function initMsgModal() {
+    var WEBHOOK = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=42a1a9e9-798c-437d-ae1a-ff2f3dc8e39b";
+    var MAX_BYTES = 2048;
+    var RATE_LIMIT = 10;
+    var RATE_WINDOW = 60 * 1000;
+    var SEND_LOG_KEY = "wecom-note:sendlog";
+
+    var modal = document.createElement("div");
+    modal.className = "modal";
+    modal.id = "msg-modal";
+    modal.hidden = true;
+    modal.innerHTML =
+      '<div class="modal-mask" data-msg-close></div>' +
+      '<div class="modal-card msg-card" role="dialog" aria-modal="true" aria-labelledby="msg-title">' +
+        '<div class="msg-head">' +
+          '<span class="msg-ico" aria-hidden="true">' + ICONS.message + "</span>" +
+          '<div><p class="msg-title" id="msg-title">发送信息</p>' +
+            '<p class="msg-sub">投稿 / 留言，我只能收到你的信息，需要回复请留下联系方式</p></div>' +
+        "</div>" +
+        '<div class="msg-field" id="msg-field">' +
+          '<textarea class="msg-text" id="msg-text" maxlength="4000" placeholder="在这里输入想说的话…" autocomplete="off" spellcheck="false"></textarea>' +
+          '<div class="msg-meta"><span id="msg-hint">按 Ctrl + Enter 发送</span><span class="msg-count" id="msg-count">0 / 0</span></div>' +
+        "</div>" +
+        '<input class="msg-contact" id="msg-contact" type="text" maxlength="100" placeholder="联系方式（手机号 / 微信号 / 邮箱，选填）" autocomplete="off" spellcheck="false">' +
+        '<button type="button" class="msg-send" id="msg-send" disabled>' + ICONS.send + "<span>发送</span></button>" +
+        '<p class="msg-status" id="msg-status" role="status" aria-live="polite"></p>' +
+        '<button type="button" class="modal-close" data-msg-close aria-label="关闭">' + ICONS.close + "</button>" +
+      "</div>";
+    document.body.appendChild(modal);
+
+    var field = $("#msg-field", modal);
+    var text = $("#msg-text", modal);
+    var contact = $("#msg-contact", modal);
+    var count = $("#msg-count", modal);
+    var sendBtn = $("#msg-send", modal);
+    var status = $("#msg-status", modal);
+    var hint = $("#msg-hint", modal);
+    var sending = false;
+
+    if (/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)) hint.textContent = "按 ⌘ + Enter 发送";
+
+    function byteLength(str) {
+      if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(str).length;
+      return unescape(encodeURIComponent(str)).length;
+    }
+    function pad(n) { return n < 10 ? "0" + n : "" + n; }
+    function formatTime(d) {
+      return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " +
+        pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+    }
+    function buildMessage(body, contactVal, date) {
+      var siteUrl = location.origin + location.pathname.replace(/[^/]*$/, "");
+      return "📮 新投稿\n" +
+        "内容：" + body + "\n" +
+        "联系方式：" + (contactVal || "未填写") + "\n" +
+        "发送时间：" + formatTime(date) + "\n" +
+        "网站：" + siteUrl;
+    }
+    var BASE_BYTES = byteLength(buildMessage("", "", new Date(2020, 0, 1, 0, 0, 0)));
+    var LIMIT_BYTES = MAX_BYTES - BASE_BYTES;
+
+    function loadLog() {
+      var arr = [];
+      try { arr = JSON.parse(localStorage.getItem(SEND_LOG_KEY) || "[]"); } catch (e) {}
+      if (!Array.isArray(arr)) arr = [];
+      var cutoff = Date.now() - RATE_WINDOW;
+      return arr.filter(function (t) { return typeof t === "number" && t > cutoff; });
+    }
+    function saveLog(arr) {
+      try { localStorage.setItem(SEND_LOG_KEY, JSON.stringify(arr)); } catch (e) {}
+    }
+    function rateInfo(now) {
+      var arr = loadLog();
+      if (arr.length < RATE_LIMIT) return { count: arr.length, waitSec: 0 };
+      var releaseAt = arr[arr.length - RATE_LIMIT] + RATE_WINDOW;
+      var ms = releaseAt - now;
+      return { count: arr.length, waitSec: ms > 0 ? Math.ceil(ms / 1000) : 0 };
+    }
+
+    function autoSize() {
+      text.style.height = "auto";
+      text.style.height = Math.min(Math.max(text.scrollHeight, 118), 220) + "px";
+    }
+
+    function refresh() {
+      var body = text.value.trim();
+      var total = byteLength(buildMessage(body, contact.value.trim(), new Date()));
+      var used = Math.max(0, total - BASE_BYTES);
+      var over = total > MAX_BYTES;
+      count.textContent = used + " / " + LIMIT_BYTES;
+      count.classList.toggle("over", over);
+      field.classList.toggle("over", over);
+      var rate = rateInfo(Date.now());
+      var blocked = rate.waitSec > 0;
+      sendBtn.disabled = sending || !body || over || blocked;
+      if (!sending) {
+        $("span", sendBtn).textContent = blocked ? "发送过于频繁，" + rate.waitSec + "s 后可再发" : "发送";
+      }
+      autoSize();
+    }
+
+    function setStatus(msg, cls) {
+      status.textContent = msg || "";
+      status.className = "msg-status" + (cls ? " " + cls : "");
+    }
+
+    function openMsg() {
+      setStatus("", "");
+      modal.hidden = false;
+      document.body.classList.add("modal-open");
+      refresh();
+      setTimeout(function () { text.focus(); }, 30);
+    }
+    function closeMsg() {
+      if (sending) return;
+      modal.hidden = true;
+      document.body.classList.remove("modal-open");
+    }
+
+    function send() {
+      if (sending) return;
+      var body = text.value.trim();
+      if (!body) return;
+      var now = new Date();
+      var contactVal = contact.value.trim();
+      var finalText = buildMessage(body, contactVal, now);
+      if (byteLength(finalText) > MAX_BYTES) {
+        setStatus("内容超过 " + MAX_BYTES + " 字节上限，请缩短一些。", "err");
+        refresh();
+        return;
+      }
+      var rate = rateInfo(Date.now());
+      if (rate.waitSec > 0) {
+        setStatus("发送过于频繁，请 " + rate.waitSec + " 秒后再试。", "err");
+        refresh();
+        return;
+      }
+      sending = true;
+      sendBtn.disabled = true;
+      sendBtn.classList.add("is-sending");
+      $("span", sendBtn).textContent = "发送中…";
+      setStatus("", "");
+
+      var payload = JSON.stringify({ msgtype: "text", text: { content: finalText } });
+      fetch(WEBHOOK, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: payload
+      }).then(function () {
+        setTimeout(function () {
+          sending = false;
+          sendBtn.classList.remove("is-sending");
+          var arr = loadLog();
+          arr.push(now.getTime());
+          saveLog(arr);
+          text.value = "";
+          contact.value = "";
+          setStatus("已发送，感谢你的留言！", "ok");
+          refresh();
+          text.focus();
+        }, 450);
+      }).catch(function () {
+        sending = false;
+        sendBtn.classList.remove("is-sending");
+        setStatus("发送失败，请检查网络后重试。", "err");
+        refresh();
+      });
+    }
+
+    text.addEventListener("input", function () { setStatus("", ""); refresh(); });
+    contact.addEventListener("input", refresh);
+    contact.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); send(); }
+    });
+    text.addEventListener("keydown", function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); send(); }
+    });
+    sendBtn.addEventListener("click", send);
+
+    document.addEventListener("click", function (e) {
+      var target = e.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest("[data-msg-open]")) {
+        e.preventDefault();
+        openMsg();
+        return;
+      }
+      if (target.closest("[data-msg-close]")) closeMsg();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !modal.hidden) closeMsg();
+    });
+    setInterval(function () {
+      if (!modal.hidden && rateInfo(Date.now()).waitSec > 0) refresh();
+    }, 500);
+  }
+
   // 文章分享：二维码 / 复制链接 / 保存长图
   function initShare() {
     var mask = null;
@@ -1096,6 +1298,7 @@
    * ------------------------------------------------------- */
   function initChrome() {
     initQrModal();
+    initMsgModal();
     var page = $(".page");
     if (page && SITE.footer) {
       var foot = document.createElement("div");
