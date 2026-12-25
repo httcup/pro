@@ -11,9 +11,11 @@ window.SITE = {
   "theme": "light",
   "social": [
     {
-      "name": "X (Twitter)@xhxhvip",
-      "icon": "x",
-      "url": "https://x.com/xhxhvip"
+      "name": "微信公众号 · 小胡小胡",
+      "icon": "wechat",
+      "type": "qr",
+      "qr": "assets/wx-qr.png",
+      "note": "微信扫一扫，或长按识别关注"
     },
     {
       "name": "邮箱:htt@163.com",
@@ -21,11 +23,9 @@ window.SITE = {
       "url": "mailto:htt@163.com"
     },
     {
-      "name": "微信公众号 · 小胡小胡",
-      "icon": "wechat",
-      "type": "qr",
-      "qr": "assets/wx-qr.png",
-      "note": "微信扫一扫，或长按识别关注"
+      "name": "X (Twitter)@xhxhvip",
+      "icon": "x",
+      "url": "https://x.com/xhxhvip"
     }
   ],
   "sites": [
